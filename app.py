@@ -1,6 +1,6 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for, flash
-from models import db, Livro, Estudante, Emprestimo
+from models import Equipamento, db, Livro, Estudante, Emprestimo
 from datetime import datetime
 
 app = Flask(__name__)
@@ -127,6 +127,17 @@ def adicionar_equipamento():
     db.session.add(novo)
     db.session.commit()
     return redirect(url_for('listar_equipamentos', tipo=tipo))
+
+@app.route('/emprestimos/equipamento/novo', methods=['POST'])
+def novo_emprestimo_equipamento():
+    id_equipamento = request.form['id_equipamento']
+    id_estudante = request.form['id_estudante']
+    novo = EmprestimoEquipamento(id_equipamento=id_equipamento, id_estudante=id_estudante)
+    equip = Equipamento.query.get(id_equipamento)
+    equip.status = 'Emprestado'
+    db.session.add(novo)
+    db.session.commit()
+    return redirect(url_for('listar_equipamentos', tipo=equip.tipo))
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
