@@ -4,9 +4,6 @@ from models import db, Livro, Estudante, Emprestimo
 from datetime import datetime
 
 app = Flask(__name__)
-@app.route('/')
-def index():
-    return redirect(url_for('listar_livros'))
 
 DATABASE_URL = os.environ.get('DATABASE_URL', 'sqlite:///biblioteca.db')
 
