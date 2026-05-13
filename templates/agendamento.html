@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>🖨️ Novo Agendamento de Impressão</h2>
+<div class="card p-4 shadow-sm">
+    <form action="/impressoes/nova" method="POST">
+        <div class="mb-3">
+            <label class="form-label">Estudante / Professor</label>
+            <select name="id_estudante" class="form-select" required>
+                {% for est in estudantes %}
+                    <option value="{{ est.id }}">{{ est.nome }} ({{ est.serie }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Descrição do Material</label>
+            <input type="text" name="descricao" class="form-control" placeholder="Ex: Prova de Matemática - 5º Ano" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Quantidade de Folhas</label>
+            <input type="number" name="quantidade" class="form-control" value="1">
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Agendar Impressão</button>
+    </form>
+</div>
+{% endblock %}

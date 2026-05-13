@@ -1,6 +1,6 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for, flash
-from models import db, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento
+from models import db, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
 from datetime import datetime
 
 app = Flask(__name__)
@@ -138,6 +138,22 @@ def novo_emprestimo_equipamento():
     db.session.add(novo)
     db.session.commit()
     return redirect(url_for('listar_equipamentos', tipo=equip.tipo))
+
+@app.route('/dashboard')
+def dashboard():
+    # 1. Busca os 3 últimos livros cadastrados
+    ultimos_livros = Livro.query.order_by(Livro.id.desc()).limit(3).all()
+    
+    # 2. Busca todas as impressões que ainda estão 'Pendentes'
+    impressoes_pendentes = Impressao.query.filter_by(status='Pendente').all()
+    
+    # 3. Busca os 3 últimos empréstimos realizados
+    ultimos_emprestimos = Emprestimo.query.order_by(Emprestimo.id.desc()).limit(3).all()
+    
+    return render_template('dashboard.html', 
+                           livros=ultimos_livros, 
+                           impressoes=impressoes_pendentes, 
+                           emprestimos=ultimos_emprestimos)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

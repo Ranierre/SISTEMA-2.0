@@ -44,3 +44,12 @@ class EmprestimoEquipamento(db.Model):
     equipamento = db.relationship('Equipamento', backref='emprestimos')
     estudante = db.relationship('Estudante', backref='emprestimos_equip')
     
+class Impressao(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    id_estudante = db.Column(db.Integer, db.ForeignKey('estudante.id'))
+    descricao = db.Column(db.String(200), nullable=False) # O que será impresso
+    quantidade = db.Column(db.Integer, default=1)
+    status = db.Column(db.String(20), default='Pendente') # Pendente ou Concluída
+    data_solicitacao = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    estudante = db.relationship('Estudante', backref='pedidos_impressao')
