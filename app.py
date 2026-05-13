@@ -27,10 +27,6 @@ def login():
     senha = request.form.get('senha')
     return redirect(url_for('dashboard'))
 
-@app.route('/dashboard')
-def dashboard():
-    return render_template('dashboard.html')
-
 @app.route('/livros')
 def listar_livros():
     livros = Livro.query.all()
