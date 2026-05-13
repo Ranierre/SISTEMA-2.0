@@ -26,3 +26,21 @@ class Emprestimo(db.Model):
     livro = db.relationship('Livro', backref='emprestimos')
     estudante = db.relationship('Estudante', backref='emprestimos')
     
+class Equipamento(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(100), nullable=False) # Ex: "Epson X41", "Chromebook 01"
+    tipo = db.Column(db.String(50), nullable=False) # Ex: "DataShow" ou "Chromebook"
+    patrimonio = db.Column(db.String(50), unique=True)
+    status = db.Column(db.String(20), default='Disponível')
+
+class EmprestimoEquipamento(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    id_equipamento = db.Column(db.Integer, db.ForeignKey('equipamento.id'))
+    id_estudante = db.Column(db.Integer, db.ForeignKey('estudante.id')) # Reutilizando a tabela Estudante
+    data_emprestimo = db.Column(db.DateTime, default=db.func.current_timestamp())
+    data_devolucao = db.Column(db.DateTime, nullable=True)
+
+    # Relacionamentos
+    equipamento = db.relationship('Equipamento', backref='emprestimos')
+    estudante = db.relationship('Estudante', backref='emprestimos_equip')
+    

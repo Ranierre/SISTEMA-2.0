@@ -105,5 +105,28 @@ def estudantes():
     estudantes = Estudante.query.all()
     return render_template('estudantes.html', estudantes=estudantes)
 
+@app.route('/equipamentos/<tipo>')
+def listar_equipamentos(tipo):
+    itens = Equipamento.query.filter_by(tipo=tipo).all()
+    # Puxamos todos os estudantes para o dropdown de empréstimo
+    estudantes = Estudante.query.all()
+    # Histórico de empréstimos desse tipo de item
+    historico = EmprestimoEquipamento.query.join(Equipamento).filter(Equipamento.tipo == tipo).all()
+    
+    return render_template('equipamentos.html', tipo=tipo, itens=itens, estudantes=estudantes, historico=historico)
+
+# Rota para Adicionar Equipamento
+@app.route('/equipamentos/adicionar', methods=['POST'])
+def adicionar_equipamento():
+    tipo = request.form['tipo']
+    novo = Equipamento(
+        nome=request.form['nome'],
+        tipo=tipo,
+        patrimonio=request.form['patrimonio']
+    )
+    db.session.add(novo)
+    db.session.commit()
+    return redirect(url_for('listar_equipamentos', tipo=tipo))
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

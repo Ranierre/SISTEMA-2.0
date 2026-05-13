@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>💻 Gerenciar {{ tipo }}s</h2>
+
+<div class="card p-3 mb-4 shadow-sm">
+    <h5>Cadastrar Novo {{ tipo }}</h5>
+    <form action="/equipamentos/adicionar" method="POST" class="row g-3">
+        <input type="hidden" name="tipo" value="{{ tipo }}">
+        <div class="col-md-5">
+            <input type="text" name="nome" class="form-control" placeholder="Modelo/Nome" required>
+        </div>
+        <div class="col-md-4">
+            <input type="text" name="patrimonio" class="form-control" placeholder="Nº Patrimônio" required>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-dark w-100">Salvar {{ tipo }}</button>
+        </div>
+    </form>
+</div>
+
+<table class="table bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>Nome</th>
+            <th>Patrimônio</th>
+            <th>Status</th>
+            <th>Emprestar para Aluno/Prof</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in itens %}
+        <tr>
+            <td>{{ item.nome }}</td>
+            <td>{{ item.patrimonio }}</td>
+            <td><span class="badge {{ 'bg-success' if item.status == 'Disponível' else 'bg-danger' }}">{{ item.status }}</span></td>
+            <td>
+                {% if item.status == 'Disponível' %}
+                <form action="/emprestimos/equipamento/novo" method="POST" class="d-flex gap-2">
+                    <input type="hidden" name="id_equipamento" value="{{ item.id }}">
+                    <select name="id_estudante" class="form-select form-select-sm" required>
+                        <option value="">Selecionar Nome...</option>
+                        {% for est in estudantes %}
+                            <option value="{{ est.id }}">{{ est.nome }} ({{ est.serie }})</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary">Ok</button>
+                </form>
+                {% else %}
+                    <span class="text-muted">Em uso</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
