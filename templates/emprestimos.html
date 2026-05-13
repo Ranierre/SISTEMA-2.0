@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2>🤝 Gerenciar Empréstimos</h2>
+    
+    <div class="card p-4 mb-4">
+        <form action="/emprestimos/novo" method="POST" class="row g-3">
+            <div class="col-md-5">
+                <label>Selecionar Livro (Disponíveis):</label>
+                <select name="id_livro" class="form-select" required>
+                    {% for livro in livros %}
+                        <option value="{{ livro.id }}">{{ livro.titulo }} - {{ livro.autor }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label>Estudante:</label>
+                <select name="id_estudante" class="form-select" required>
+                    {% for estudante in estudantes %}
+                        <option value="{{ estudante.id }}">{{ estudante.nome }} ({{ estudante.matricula }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Emprestar</button>
+            </div>
+        </form>
+    </div>
+
+    <h3>📜 Histórico de Movimentações</h3>
+    <table class="table table-striped mt-3">
+        <thead class="table-dark">
+            <tr>
+                <th>Livro</th>
+                <th>Estudante</th>
+                <th>Data Saída</th>
+                <th>Data Devolução</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registro in historico %}
+            <tr>
+                <td>{{ registro.livro.titulo }}</td>
+                <td>{{ registro.estudante.nome }}</td>
+                <td>{{ registro.data_emprestimo.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td>
+                    {% if registro.data_devolucao %}
+                        <span class="badge bg-success">Devolvido em {{ registro.data_devolucao.strftime('%d/%m/%Y') }}</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Em Aberto</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not registro.data_devolucao %}
+                        <a href="/emprestimos/devolver/{{ registro.id }}" class="btn btn-sm btn-outline-success">Registrar Devolução</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

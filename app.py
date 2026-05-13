@@ -1,0 +1,112 @@
+import os
+from flask import Flask, render_template, request, redirect, url_for, flash
+from models import db, Livro, Estudante, Emprestimo
+from datetime import datetime
+
+app = Flask(__name__)
+@app.route('/')
+def index():
+    return redirect(url_for('listar_livros'))
+
+DATABASE_URL = os.environ.get('DATABASE_URL', 'sqlite:///biblioteca.db')
+
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
+app.config['SECRET_KEY'] = 'chave_secreta_para_flash_messages'
+db.init_app(app)
+
+with app.app_context():
+    db.create_all()
+    
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/login', methods=['POST'])
+def login():
+    usuario = request.form.get('usuario')
+    senha = request.form.get('senha')
+    return redirect(url_for('dashboard'))
+
+@app.route('/dashboard')
+def dashboard():
+    return render_template('dashboard.html')
+
+@app.route('/livros')
+def listar_livros():
+    livros = Livro.query.all()
+    return render_template('livros.html', livros=livros)
+
+@app.route('/livros/adicionar', methods=['POST'])
+def adicionar_livro():
+    novo_livro = Livro(titulo=request.form['titulo'], autor=request.form['autor'], ano=request.form['ano'])
+    db.session.add(novo_livro)
+    db.session.commit()
+    return redirect(url_for('listar_livros'))
+
+@app.route('/livros/editar/<int:id>', methods=['POST'])
+def editar_livro(id):
+    livro = Livro.query.get(id)
+    livro.titulo = request.form['titulo']
+    livro.autor = request.form['autor']
+    livro.ano = request.form['ano']
+    db.session.commit()
+    return redirect(url_for('listar_livros'))
+
+@app.route('/livros/deletar/<int:id>')
+def deletar_livro(id):
+    livro = Livro.query.get(id)
+    db.session.delete(livro)
+    db.session.commit()
+    return redirect(url_for('listar_livros'))
+
+
+@app.route('/emprestimos')
+def listar_emprestimos():
+    # Carrega livros disponíveis e estudantes para os dropdowns
+    livros_disponiveis = Livro.query.filter_by(status='Disponível').all()
+    estudantes = Estudante.query.all()
+    # Carrega todo o histórico (ativos e devolvidos)
+    historico = Emprestimo.query.order_by(Emprestimo.data_emprestimo.desc()).all()
+    return render_template('emprestimos.html', livros=livros_disponiveis, estudantes=estudantes, historico=historico)
+
+@app.route('/emprestimos/novo', methods=['POST'])
+def novo_emprestimo():
+    id_livro = request.form['id_livro']
+    id_estudante = request.form['id_estudante']
+    
+    emprestimo = Emprestimo(id_livro=id_livro, id_estudante=id_estudante)
+    livro = Livro.query.get(id_livro)
+    livro.status = 'Emprestado'
+    
+    db.session.add(emprestimo)
+    db.session.commit()
+    return redirect(url_for('listar_emprestimos'))
+
+@app.route('/emprestimos/devolver/<int:id>')
+def devolver(id):
+    emprestimo = Emprestimo.query.get(id)
+    emprestimo.data_devolucao = datetime.now()
+    emprestimo.livro.status = 'Disponível'
+    db.session.commit()
+    return redirect(url_for('listar_emprestimos'))
+
+
+@app.route('/estudantes', methods=['GET', 'POST'])
+def estudantes():
+    if request.method == 'POST':
+        # Pega os novos campos: serie e telefone
+        novo = Estudante(
+            nome=request.form['nome'], 
+            serie=request.form['serie'], 
+            telefone=request.form['telefone']
+        )
+        db.session.add(novo)
+        db.session.commit()
+    estudantes = Estudante.query.all()
+    return render_template('estudantes.html', estudantes=estudantes)
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)

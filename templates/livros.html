@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>📖 Gerenciar Acervo</h2>
+
+<div class="card p-3 mb-4">
+    <h5>Cadastrar Novo Livro</h5>
+    <form action="/livros/adicionar" method="POST" class="row g-3">
+        <div class="col-md-4"><input type="text" name="titulo" class="form-control" placeholder="Título" required></div>
+        <div class="col-md-3"><input type="text" name="autor" class="form-control" placeholder="Autor" required></div>
+        <div class="col-md-2"><input type="number" name="ano" class="form-control" placeholder="Ano"></div>
+        <div class="col-md-3"><button type="submit" class="btn btn-success w-100">Adicionar</button></div>
+    </form>
+</div>
+
+<table class="table table-hover bg-white shadow-sm">
+    <thead class="table-dark">
+        <tr>
+            <th>Título</th>
+            <th>Autor</th>
+            <th>Ano</th>
+            <th>Status</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for livro in livros %}
+        <tr>
+            <td>{{ livro.titulo }}</td>
+            <td>{{ livro.autor }}</td>
+            <td>{{ livro.ano }}</td>
+            <td><span class="badge {{ 'bg-success' if livro.status == 'Disponível' else 'bg-warning' }}">{{ livro.status }}</span></td>
+            <td>
+                <a href="/livros/deletar/{{ livro.id }}" class="btn btn-sm btn-danger" onclick="return confirm('Excluir este livro?')">Excluir</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
