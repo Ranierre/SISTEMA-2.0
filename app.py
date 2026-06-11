@@ -1,6 +1,6 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for, flash
-from models import db, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
+from models import db, Usuario, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
 from datetime import datetime
 
 app = Flask(__name__)
