@@ -35,7 +35,7 @@ class Estudante(db.Model):
 
 class Emprestimo(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    id_livro = db.Column(db.Integer, db.ForeignKey('libro.id'))
+    id_livro = db.Column(db.Integer, db.ForeignKey('livro.id')) # <- CORRIGIDO AQUI (era libro.id)
     id_estudante = db.Column(db.Integer, db.ForeignKey('estudante.id'))
     data_emprestimo = db.Column(db.DateTime, default=datetime.now)
     data_devolucao = db.Column(db.DateTime, nullable=True)
