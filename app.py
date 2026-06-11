@@ -17,6 +17,15 @@ db.init_app(app)
 with app.app_context():
     db.create_all()
     
+with app.app_context():
+    db.create_all()
+    # Verifica se já existe algum usuário cadastrado
+    if not Usuario.query.first():
+        admin = Usuario(nome="Diretor Geral", login="diretor", cargo="Diretor")
+        admin.set_senha("admin123") # Essa senha será salva criptografada automaticamente!
+        db.session.add(admin)
+        db.session.commit()
+    
 @app.route('/')
 def index():
     return render_template('index.html')
