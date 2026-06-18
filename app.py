@@ -239,6 +239,41 @@ def novo_emprestimo_equipamento():
     db.session.commit()
     return redirect(url_for('listar_equipamentos', tipo=equip.tipo))
 
+# ------------------------------------
+# DIRETOR: CRIAR NOVO USUÁRIO OPERADOR
+# ------------------------------------
+@app.route('/diretor/usuario/novo', methods=['POST'])
+def novo_usuario():
+    # Segurança: Garante que apenas um Diretor autenticado faz isto
+    if 'usuario_id' not in session or session.get('usuario_cargo') != 'Diretor':
+        flash('Acesso restrito.', 'danger')
+        return redirect(url_for('dashboard'))
+        
+    nome = request.form.get('nome')
+    login_user = request.form.get('login')
+    senha = request.form.get('senha')
+    cargo = request.form.get('cargo')
+    
+    # Validação Básica: Impede campos vazios
+    if not nome or not login_user or not senha or not cargo:
+        flash('Todos os campos são obrigatórios!', 'warning')
+        return redirect(url_for('portal_diretor'))
+    
+    # Verifica se o login já existe no banco de dados
+    usuario_existente = Usuario.query.filter_by(login=login_user).first()
+    if usuario_existente:
+        flash('Este login já está em uso por outro funcionário.', 'danger')
+    else:
+        # Cria o novo utilizador utilizando o modelo seguro
+        novo = Usuario(nome=nome, login=login_user, cargo=cargo)
+        novo.set_senha(senha) # Transforma a senha em Hash criptografado!
+        
+        db.session.add(novo)
+        db.session.commit()
+        flash(f'Funcionário {nome} cadastrado com sucesso!', 'success')
+        
+    return redirect(url_for('portal_diretor'))
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
