@@ -64,19 +64,6 @@ def logout():
     session.clear() # Limpa toda a sessão
     return redirect(url_for('index'))
 
-# ------------------------------------
-# DASHBOARD PROTEGIDO
-# ------------------------------------
-@app.route('/dashboard')
-def dashboard():
-    if 'usuario_id' not in session:
-        return redirect(url_for('index')) # Bloqueia acesso sem login
-        
-    ultimos_livros = Livro.query.order_by(Livro.id.desc()).limit(3).all()
-    impressoes = Impressao.query.filter_by(status='Pendente').all()
-    ultimos_emprestimos = Emprestimo.query.order_by(Emprestimo.id.desc()).limit(3).all()
-    return render_template('dashboard.html', livros=ultimos_livros, impressoes=impressoes, emprestimos=ultimos_emprestimos)
-
 
 # ------------------------------------
 # DASHBOARD DIRECIONADO E PROTEGIDO
