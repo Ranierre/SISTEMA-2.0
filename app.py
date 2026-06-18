@@ -1,6 +1,6 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for, flash, session
-from models import db, Usuario, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
+from models import db, Escola, Usuario, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
 from datetime import datetime
 
 
@@ -17,26 +17,20 @@ db.init_app(app)
 
 with app.app_context():
     db.create_all()
-    
-with app.app_context():
-    db.create_all()
-    # Verifica se já existe algum usuário cadastrado
-    if not Usuario.query.first():
-        admin = Usuario(nome="Diretor Geral", login="diretor", cargo="Diretor")
-        admin.set_senha("admin123") # Essa senha será salva criptografada automaticamente!
-        db.session.add(admin)
-        db.session.commit()
+    # Cria a primeira Escola (Matriz) e o primeiro Diretor automaticamente
+    if not Escola.query.first():
+        escola_matriz = Escola(nome="Escola Matriz Padrão", cnpj="00.000.000/0001-00")
+        db.session.add(escola_matriz)
+        db.session.commit() # Salva a escola para gerar o ID dela
         
-        
-import os
-from flask import Flask, render_template, request, redirect, url_for, flash, session
-from models import db, Usuario, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
-from datetime import datetime
-
-# ... (Mantenha as configurações do app e o bloco with app.app_context() que já funcionam) ...
+        if not Usuario.query.first():
+            admin = Usuario(nome="Diretor Geral", login="diretor", cargo="Diretor", escola_id=escola_matriz.id)
+            admin.set_senha("admin123")
+            db.session.add(admin)
+            db.session.commit()
 
 # ------------------------------------
-# ROTA DE LOGIN REAL
+# ROTA DE LOGIN REAL (MULTI-TENANT)
 # ------------------------------------
 @app.route('/login', methods=['POST'])
 def login():
@@ -46,10 +40,11 @@ def login():
     usuario = Usuario.query.filter_by(login=login_input).first()
     
     if usuario and usuario.verificar_senha(senha_input):
-        # Cria a sessão no navegador do usuário
         session['usuario_id'] = usuario.id
         session['usuario_nome'] = usuario.nome
         session['usuario_cargo'] = usuario.cargo
+        session['escola_id'] = usuario.escola_id # 🌟 AQUI O SISTEMA SABE DE QUAL ESCOLA ELE É!
+        
         flash(f'Bem-vindo, {usuario.nome}!', 'success')
         return redirect(url_for('dashboard'))
     else:
@@ -96,15 +91,15 @@ def portal_diretor():
         return redirect(url_for('dashboard'))
         
     # Coleta todos os funcionários para listagem e gerenciamento
-    usuarios = Usuario.query.all()
+    usuarios = Usuario.query.filter_by(escola_id=session['escola_id']).all()
     
     # Gerando dados para os Relatórios de Auditoria (Quantidade de ações por funcionário)
     relatorio_atividades = []
     for u in usuarios:
-        livros_cadastrados = Livro.query.filter_by(id_usuario_cadastro=u.id).count()
-        emprestimos_livros = Emprestimo.query.filter_by(id_usuario_operacao=u.id).count()
-        emprestimos_equip = EmprestimoEquipamento.query.filter_by(id_usuario_operacao=u.id).count()
-        impressoes_gerenciadas = Impressao.query.filter_by(id_usuario_operacao=u.id).count()
+        livros_cadastrados = Livro.query.filter_by(id_usuario_cadastro=u.id, escola_id=session['escola_id']).count()
+        emprestimos_livros = Emprestimo.query.filter_by(id_usuario_operacao=u.id, escola_id=session['escola_id']).count()
+        emprestimos_equip = EmprestimoEquipamento.query.filter_by(id_usuario_operacao=u.id, escola_id=session['escola_id']).count()
+        impressoes_gerenciadas = Impressao.query.filter_by(id_usuario_operacao=u.id, escola_id=session['escola_id']).count()
         
         relatorio_atividades.append({
             'usuario': u,
@@ -254,6 +249,7 @@ def novo_usuario():
     senha = request.form.get('senha')
     cargo = request.form.get('cargo')
     
+    
     # Validação Básica: Impede campos vazios
     if not nome or not login_user or not senha or not cargo:
         flash('Todos os campos são obrigatórios!', 'warning')
@@ -265,7 +261,7 @@ def novo_usuario():
         flash('Este login já está em uso por outro funcionário.', 'danger')
     else:
         # Cria o novo utilizador utilizando o modelo seguro
-        novo = Usuario(nome=nome, login=login_user, cargo=cargo)
+        novo = Usuario(nome=nome, login=login_user, cargo=cargo, escola_id=session['escola_id'])
         novo.set_senha(senha) # Transforma a senha em Hash criptografado!
         
         db.session.add(novo)

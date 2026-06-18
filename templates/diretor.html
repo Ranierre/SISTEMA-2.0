@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4 text-dark">
+    <h2>📊 Painel de Controle Administrativo - Direção</h2>
+    <hr>
+
+    <div class="card p-3 mb-4 shadow-sm bg-light">
+        <h5>⚙️ Cadastrar Novo Usuário (Acesso Restrito)</h5>
+        <form action="/diretor/usuario/novo" method="POST" class="row g-3">
+            <div class="col-md-3">
+                <input type="text" name="nome" class="form-control" placeholder="Nome Completo" required>
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="login" class="form-control" placeholder="Login de Acesso" required>
+            </div>
+            <div class="col-md-3">
+                <input type="password" name="senha" class="form-control" placeholder="Senha" required>
+            </div>
+            <div class="col-md-2">
+                <select name="cargo" class="form-select">
+                    <option value="Operador">Operador (Bibliotecário)</option>
+                    <option value="Diretor">Diretor</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-dark w-100">Criar</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card p-3 shadow-sm bg-white mb-4">
+        <h5>📋 Relatório Estatístico e Auditoria de Atividades</h5>
+        <p class="text-muted small">Visualização em tempo real de quantas operações cada usuário executou no sistema.</p>
+        <table class="table table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>Nome do Funcionário</th>
+                    <th>Cargo/Permissão</th>
+                    <th>Login</th>
+                    <th>Livros Cadastrados</th>
+                    <th>Empréstimos Realizados</th>
+                    <th>Impressões Gerenciadas</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in atividades %}
+                <tr>
+                    <td><strong>{{ item.usuario.nome }}</strong></td>
+                    <td><span class="badge bg-secondary">{{ item.usuario.cargo }}</span></td>
+                    <td>{{ item.usuario.login }}</td>
+                    <td>{{ item.livros }}</td>
+                    <td>{{ item.emprestimos }}</td>
+                    <td>{{ item.impressoes }}</td>
+                    <td>
+                        {% if item.usuario.cargo != 'Diretor' %}
+                        <form action="/diretor/usuario/excluir/{{ item.usuario.id }}" method="POST" onsubmit="return confirm('Tem certeza que deseja remover o acesso deste usuário?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Excluir Acesso</button>
+                        </form>
+                        {% else %}
+                            <span class="text-muted small">Inalterável</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
