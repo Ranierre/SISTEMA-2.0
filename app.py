@@ -41,6 +41,7 @@ with app.app_context():
     else:
         # Se já existia de um teste anterior, corrige o cargo à força
         admin_master.cargo = "SuperAdmin"
+        admin_master.set_senha("mestre123") # Adicione esta linha!
         
     db.session.commit()
 
