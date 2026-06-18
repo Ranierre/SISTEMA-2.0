@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4 text-dark">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>👑 Portal Executivo da Direção</h2>
+        <span class="badge bg-dark fs-6">Diretor: {{ session.get('usuario_nome') }}</span>
+    </div>
+    <hr>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-light border-dark shadow-sm text-center p-3">
+                <h6>📚 Total de Livros no Acervo</h6>
+                <h3>{{ total_livros }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light border-dark shadow-sm text-center p-3">
+                <h6>👥 Estudantes Cadastrados</h6>
+                <h3>{{ total_estudantes }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light border-dark shadow-sm text-center p-3">
+                <h6>🖨️ Total de Impressões Solicitadas</h6>
+                <h3>{{ total_impressoes }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm bg-light border">
+                <h5>🔑 Criar Acesso para Novo Funcionário</h5>
+                <p class="text-muted small">Defina o usuário, senha e cargo do novo colaborador da escola.</p>
+                <form action="/diretor/usuario/novo" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nome Completo</label>
+                        <input type="text" name="nome" class="form-control" required placeholder="Ex: Maria Souza">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nome de Usuário (Login)</label>
+                        <input type="text" name="login" class="form-control" required placeholder="Ex: maria.biblioteca">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Senha Inicial</label>
+                        <input type="password" name="senha" class="form-control" required placeholder="Senha de acesso">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nível de Permissão</label>
+                        <select name="cargo" class="form-select">
+                            <option value="Operador">Operador (Professor/Bibliotecário)</option>
+                            <option value="Diretor">Diretor (Acesso Total)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-dark w-100">Salvar Novo Funcionário</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-3 shadow-sm bg-white border">
+                <h5>📋 Relatório de Auditoria e Atividade da Equipe</h5>
+                <p class="text-muted small">Controle em tempo real de quantas operações cada funcionário efetuou no sistema.</p>
+                
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Funcionário</th>
+                            <th>Permissão</th>
+                            <th>Login</th>
+                            <th class="text-center">Ações no Sistema</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in atividades %}
+                        <tr>
+                            <td><strong>{{ item.usuario.nome }}</strong></td>
+                            <td><span class="badge {% if item.usuario.cargo == 'Diretor' %}bg-dark{% else %}bg-secondary{% endif %}">{{ item.usuario.cargo }}</span></td>
+                            <td><code>{{ item.usuario.login }}</code></td>
+                            <td class="text-center">
+                                <span class="badge bg-info text-dark" title="Livros">📚 {{ item.livros }}</span>
+                                <span class="badge bg-warning text-dark" title="Empréstimos">🔄 {{ item.emprestimos }}</span>
+                                <span class="badge bg-success text-dark" title="Impressões">🖨️ {{ item.impressoes }}</span>
+                            </td>
+                            <td>
+                                {% if item.usuario.id != session.get('usuario_id') %}
+                                <form action="/diretor/usuario/excluir/{{ item.usuario.id }}" method="POST" onsubmit="return confirm('Revogar permanentemente o acesso deste funcionário?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Bloquear</button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Você</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
