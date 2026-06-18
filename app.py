@@ -74,9 +74,10 @@ def dashboard():
         return redirect(url_for('portal_diretor'))
         
     # Caso contrário, carrega o painel normal do Operador/Bibliotecário
-    ultimos_livros = Livro.query.order_by(Livro.id.desc()).limit(3).all()
-    impressoes = Impressao.query.filter_by(status='Pendente').all()
-    ultimos_emprestimos = Emprestimo.query.order_by(Emprestimo.id.desc()).limit(3).all()
+    id_escola = session['escola_id']
+    ultimos_livros = Livro.query.filter_by(escola_id=id_escola).order_by(Livro.id.desc()).limit(3).all()
+    impressoes = Impressao.query.filter_by(escola_id=id_escola, status='Pendente').all()
+    ultimos_emprestimos = Emprestimo.query.join(Livro).filter(Livro.escola_id == id_escola).order_by(Emprestimo.id.desc()).limit(3).all()
     
     return render_template('dashboard.html', livros=ultimos_livros, impressoes=impressoes, emprestimos=ultimos_emprestimos)
 
@@ -128,12 +129,20 @@ def index():
 
 @app.route('/livros')
 def listar_livros():
-    livros = Livro.query.all()
+    livros = Livro.query.filter_by(escola_id=session['escola_id']).all()
     return render_template('livros.html', livros=livros)
 
 @app.route('/livros/adicionar', methods=['POST'])
 def adicionar_livro():
-    novo_livro = Livro(titulo=request.form['titulo'], autor=request.form['autor'], ano=request.form['ano'])
+    novo_livro = Livro(
+        escola_id=session['escola_id'], # 🔒 Carimbo da Escola
+        titulo=titulo,
+        autor=autor,
+        ano=ano,
+        isbn=isbn,
+        classificacao=classificacao,
+        id_usuario_cadastro=session['usuario_id']
+    )
     db.session.add(novo_livro)
     db.session.commit()
     return redirect(url_for('listar_livros'))
@@ -191,20 +200,21 @@ def estudantes():
     if request.method == 'POST':
         # Pega os novos campos: serie e telefone
         novo = Estudante(
-            nome=request.form['nome'], 
-            serie=request.form['serie'], 
-            telefone=request.form['telefone']
+            escola_id=session['escola_id'],
+            nome=nome,
+            serie=serie,
+            telefone=telefone
         )
         db.session.add(novo)
         db.session.commit()
-    estudantes = Estudante.query.all()
+    estudantes = Estudante.query.filter_by(escola_id=session['escola_id']).all()
     return render_template('estudantes.html', estudantes=estudantes)
 
 @app.route('/equipamentos/<tipo>')
 def listar_equipamentos(tipo):
-    itens = Equipamento.query.filter_by(tipo=tipo).all()
+    itens = Equipamento.query.filter_by(escola_id=session['escola_id']).all()
     # Puxamos todos os estudantes para o dropdown de empréstimo
-    estudantes = Estudante.query.all()
+    estudantes = Estudante.query.filter_by(escola_id=session['escola_id']).all()
     # Histórico de empréstimos desse tipo de item
     historico = EmprestimoEquipamento.query.join(Equipamento).filter(Equipamento.tipo == tipo).all()
     
@@ -309,6 +319,7 @@ def salvar_impressao():
 
     # Cria o registro usando EXATAMENTE as colunas do seu models.py
     nova_imp = Impressao(
+        escola_id=session['escola_id'],
         id_estudante=id_estudante,
         descricao=descricao,
         tipo_impressao=tipo_impressao,
