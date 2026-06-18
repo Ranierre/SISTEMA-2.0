@@ -1,0 +1,6 @@
+.menu-btn {
+    width: 100%;
+    max-width: 350px; /* Alinhe esse valor com o tamanho dos botões da esquerda */
+    display: inline-block;
+    text-align: center;
+}
