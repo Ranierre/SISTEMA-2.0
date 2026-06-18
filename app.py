@@ -130,11 +130,6 @@ def portal_diretor():
 def index():
     return render_template('index.html')
 
-@app.route('/login', methods=['POST'])
-def login():
-    usuario = request.form.get('usuario')
-    senha = request.form.get('senha')
-    return redirect(url_for('dashboard'))
 
 @app.route('/livros')
 def listar_livros():
