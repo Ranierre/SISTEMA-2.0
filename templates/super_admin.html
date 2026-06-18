@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4 text-dark">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>🚀 Painel Master SaaS</h2>
+        <span class="badge bg-danger fs-6">Super Admin: {{ session.get('usuario_nome') }}</span>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show mt-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    <hr>
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card p-3 shadow-sm bg-light border-dark">
+                <h5>🏢 Cadastrar Nova Escola (Cliente)</h5>
+                <form action="/superadmin/escola/nova" method="POST">
+                    <div class="mb-3 mt-3">
+                        <label class="form-label small fw-bold">Nome da Escola</label>
+                        <input type="text" name="nome_escola" class="form-control" required placeholder="Ex: Colégio Estadual...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">CNPJ (Opcional)</label>
+                        <input type="text" name="cnpj" class="form-control">
+                    </div>
+                    
+                    <hr>
+                    <h6 class="text-muted">Acesso do Diretor</h6>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nome do Diretor</label>
+                        <input type="text" name="nome_diretor" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Login do Diretor</label>
+                        <input type="text" name="login_diretor" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Senha Inicial</label>
+                        <input type="password" name="senha_diretor" class="form-control" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-danger w-100">Criar Ambiente do Cliente</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card p-3 shadow-sm bg-white border">
+                <h5>📋 Escolas Ativas no Sistema</h5>
+                <table class="table table-hover align-middle mt-3">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Escola</th>
+                            <th>CNPJ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for escola in escolas %}
+                        <tr>
+                            <td>#{{ escola.id }}</td>
+                            <td><strong>{{ escola.nome }}</strong></td>
+                            <td>{{ escola.cnpj or 'Não informado' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

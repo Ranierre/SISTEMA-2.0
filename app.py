@@ -17,17 +17,25 @@ db.init_app(app)
 
 with app.app_context():
     db.create_all()
-    # Cria a primeira Escola (Matriz) e o primeiro Diretor automaticamente
-    if not Escola.query.first():
-        escola_matriz = Escola(nome="Escola Matriz Padrão", cnpj="00.000.000/0001-00")
+    
+    # Cria a Escola Matriz (O sistema precisa de pelo menos 1 escola para amarrar o SuperAdmin)
+    escola_matriz = Escola.query.first()
+    if not escola_matriz:
+        escola_matriz = Escola(nome="Sistema Base", cnpj="000")
         db.session.add(escola_matriz)
-        db.session.commit() # Salva a escola para gerar o ID dela
+        db.session.commit()
         
-        if not Usuario.query.first():
-            admin = Usuario(nome="Diretor Geral", login="diretor", cargo="Diretor", escola_id=escola_matriz.id)
-            admin.set_senha("admin123")
-            db.session.add(admin)
-            db.session.commit()
+    # Verifica se VOCÊ já existe. Se não, cria o seu acesso SuperAdmin!
+    if not Usuario.query.filter_by(login='saimon.master').first():
+        admin_master = Usuario(
+            nome="Saimon Ranierre", 
+            login="saimon.master", 
+            cargo="SuperAdmin", 
+            escola_id=escola_matriz.id
+        )
+        admin_master.set_senha("srmusic4196/183729**") # Troque pela senha que preferir
+        db.session.add(admin_master)
+        db.session.commit()
 
 # ------------------------------------
 # ROTA DE LOGIN REAL (MULTI-TENANT)
@@ -336,6 +344,57 @@ def salvar_impressao():
     
     flash('Agendamento de impressão registrado com sucesso!', 'success')
     return redirect(url_for('dashboard'))
+
+# ------------------------------------
+# 🚀 PAINEL DO SUPER ADMIN (DONO DO SaaS)
+# ------------------------------------
+@app.route('/superadmin')
+def superadmin():
+    # Segurança Máxima: Só você entra aqui
+    if 'usuario_id' not in session or session.get('usuario_cargo') != 'SuperAdmin':
+        flash('Acesso negado. Área restrita à administração do sistema.', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Lista todas as escolas clientes cadastradas
+    escolas = Escola.query.order_by(Escola.id.desc()).all()
+    return render_template('super_admin.html', escolas=escolas)
+
+@app.route('/superadmin/escola/nova', methods=['POST'])
+def nova_escola_cliente():
+    if 'usuario_id' not in session or session.get('usuario_cargo') != 'SuperAdmin':
+        return redirect(url_for('index'))
+        
+    # Dados da nova Escola
+    nome_escola = request.form.get('nome_escola')
+    cnpj = request.form.get('cnpj')
+    
+    # Dados do primeiro Diretor dessa escola
+    nome_diretor = request.form.get('nome_diretor')
+    login_diretor = request.form.get('login_diretor')
+    senha_diretor = request.form.get('senha_diretor')
+    
+    if not nome_escola or not login_diretor or not senha_diretor:
+        flash('Preencha os dados essenciais da escola e do diretor!', 'warning')
+        return redirect(url_for('superadmin'))
+        
+    # 1º Passo: Salva a nova escola no banco para gerar o ID dela
+    nova_escola = Escola(nome=nome_escola, cnpj=cnpj)
+    db.session.add(nova_escola)
+    db.session.commit() # O banco gera o nova_escola.id
+    
+    # 2º Passo: Cria o usuário Diretor já amarrado ao ID dessa nova escola
+    novo_diretor = Usuario(
+        nome=nome_diretor, 
+        login=login_diretor, 
+        cargo='Diretor', 
+        escola_id=nova_escola.id # 🔒 A mágica acontece aqui!
+    )
+    novo_diretor.set_senha(senha_diretor)
+    db.session.add(novo_diretor)
+    db.session.commit()
+    
+    flash(f'Cliente "{nome_escola}" registrado! Entregue o login "{login_diretor}" ao diretor.', 'success')
+    return redirect(url_for('superadmin'))
 
 
 if __name__ == '__main__':
