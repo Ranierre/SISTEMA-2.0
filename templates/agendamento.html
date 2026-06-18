@@ -1,25 +1,67 @@
 {% extends 'base.html' %}
 {% block content %}
-<h2>🖨️ Novo Agendamento de Impressão</h2>
-<div class="card p-4 shadow-sm">
-    <form action="/impressoes/nova" method="POST">
-        <div class="mb-3">
-            <label class="form-label">Estudante / Professor</label>
-            <select name="id_estudante" class="form-select" required>
-                {% for est in estudantes %}
-                    <option value="{{ est.id }}">{{ est.nome }} ({{ est.serie }})</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Descrição do Material</label>
-            <input type="text" name="descricao" class="form-control" placeholder="Ex: Prova de Matemática - 5º Ano" required>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Quantidade de Folhas</label>
-            <input type="number" name="quantidade" class="form-control" value="1">
-        </div>
-        <button type="submit" class="btn btn-primary w-100">Agendar Impressão</button>
-    </form>
+<div class="container mt-4 text-dark" style="max-width: 600px;">
+    <h2>🖨️ Novo Agendamento de Impressão</h2>
+    <p class="text-muted small">Insira os dados do material para o cálculo automatizado de folhas.</p>
+    <hr>
+
+    <div class="card p-4 shadow-sm bg-light">
+        <form action="/impressoes/salvar" method="POST">
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold small">Professor / Aluno Solicitante</label>
+                <select name="id_estudante" class="form-select" required>
+                    <option value="" disabled selected>Selecione quem solicitou...</option>
+                    {% for est in estudantes %}
+                        <option value="{{ est.id }}">{{ est.nome }} ({{ est.serie }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold small">Descrição do Material</label>
+                <input type="text" name="descricao" class="form-control" placeholder="Ex: Avaliação Bimestral de História" required>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small">Tipo de Impressão</label>
+                    <select name="tipo_impressao" class="form-select">
+                        <option value="Atividade">Atividade Comum</option>
+                        <option value="Prova">Prova / Simulado</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small">Série / Ano</label>
+                    <input type="text" name="serie" class="form-control" placeholder="Ex: 5º Ano A" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small">Turno</label>
+                    <select name="turno" class="form-select">
+                        <option value="Matutino">Matutino</option>
+                        <option value="Vespertino">Vespertino</option>
+                        <option value="Noturno">Noturno</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small">Formato da Impressão</label>
+                    <select name="opcao_pagina" class="form-select">
+                        <option value="Normal">Normal (Apenas Frente)</option>
+                        <option value="Frente e Verso">Frente e Verso (Reduz folhas pela metade)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold small">Quantidade Total de Páginas Originais</label>
+                <input type="number" name="quantidade" class="form-control" min="1" value="1" required>
+            </div>
+
+            <button type="submit" class="btn btn-dark w-100 fs-5">Confirmar Agendamento</button>
+        </form>
+    </div>
 </div>
 {% endblock %}

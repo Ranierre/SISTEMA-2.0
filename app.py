@@ -274,6 +274,61 @@ def novo_usuario():
         
     return redirect(url_for('portal_diretor'))
 
+# ------------------------------------
+# TELA DE AGENDAMENTO DE IMPRESSÃO
+# ------------------------------------
+@app.route('/impressoes/novo')
+def nova_impressao_tela():
+    if 'usuario_id' not in session:
+        return redirect(url_for('index'))
+    
+    # Coleta os estudantes para o campo de seleção do formulário
+    estudantes = Estudante.query.order_by(Estudante.nome).all()
+    return render_template('agendamento.html', estudantes=estudantes)
+
+# ------------------------------------
+# PROCESSAR CÁLCULO E SALVAR IMPRESSÃO
+# ------------------------------------
+@app.route('/impressoes/salvar', methods=['POST'])
+def salvar_impressao():
+    if 'usuario_id' not in session:
+        return redirect(url_for('index'))
+        
+    id_estudante = request.form.get('id_estudante')
+    descricao = request.form.get('descricao')
+    tipo_impressao = request.form.get('tipo_impressao') # Atividade / Prova
+    serie = request.form.get('serie')
+    turno = request.form.get('turno')
+    opcao_pagina = request.form.get('opcao_pagina') # Normal / Frente e Verso
+    quantidade_original = int(request.form.get('quantidade', 1))
+    
+    # LÓGICA DO BACKLOG: Se for frente e verso, divide por 2 (arredondando para cima se for ímpar)
+    if opcao_pagina == 'Frente e Verso':
+        # Ex: 220 páginas vira 110 folhas. Se for 5 páginas, vira 3 folhas.
+        import math
+        quantidade_final = math.ceil(quantidade_original / 2)
+    else:
+        quantidade_final = quantity_original
+
+    # Cria o registro associando ao usuário logado (Auditoria)
+    nova_imp = Impressao(
+        id_estudante=id_estudante,
+        descricao=descricao,
+        tipo_impressao=tipo_impressao,
+        serie=serie,
+        turno=turno,
+        opcao_pagina=opcao_pagina,
+        quantidade_original=quantidade_original,
+        quantidade_final=quantidade_final,
+        id_usuario_operacao=session['usuario_id'] # Quem realizou a operação
+    )
+    
+    db.session.add(nova_imp)
+    db.session.commit()
+    
+    flash('Agendamento de impressão registrado com sucesso!', 'success')
+    return redirect(url_for('dashboard'))
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
