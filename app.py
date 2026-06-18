@@ -18,24 +18,31 @@ db.init_app(app)
 with app.app_context():
     db.create_all()
     
-    # Cria a Escola Matriz (O sistema precisa de pelo menos 1 escola para amarrar o SuperAdmin)
+    # Cria a Escola Matriz se não existir
     escola_matriz = Escola.query.first()
     if not escola_matriz:
         escola_matriz = Escola(nome="Sistema Base", cnpj="000")
         db.session.add(escola_matriz)
         db.session.commit()
         
-    # Verifica se VOCÊ já existe. Se não, cria o seu acesso SuperAdmin!
-    if not Usuario.query.filter_by(login='saimon.master').first():
+    # Garante que VOCÊ existe e tem o poder supremo
+    admin_master = Usuario.query.filter_by(login='saimon.master').first()
+    
+    if not admin_master:
+        # Se não existe, cria do zero
         admin_master = Usuario(
-            nome="Saimon Ranierre", 
+            nome="Saimon Brito", 
             login="saimon.master", 
             cargo="SuperAdmin", 
             escola_id=escola_matriz.id
         )
-        admin_master.set_senha("srmusic4196/183729**") # Troque pela senha que preferir
+        admin_master.set_senha("mestre123")
         db.session.add(admin_master)
-        db.session.commit()
+    else:
+        # Se já existia de um teste anterior, corrige o cargo à força
+        admin_master.cargo = "SuperAdmin"
+        
+    db.session.commit()
 
 # ------------------------------------
 # ROTA DE LOGIN REAL (MULTI-TENANT)
@@ -51,10 +58,18 @@ def login():
         session['usuario_id'] = usuario.id
         session['usuario_nome'] = usuario.nome
         session['usuario_cargo'] = usuario.cargo
-        session['escola_id'] = usuario.escola_id # 🌟 AQUI O SISTEMA SABE DE QUAL ESCOLA ELE É!
+        session['escola_id'] = usuario.escola_id 
         
         flash(f'Bem-vindo, {usuario.nome}!', 'success')
-        return redirect(url_for('dashboard'))
+        
+        # 🚀 CATRACA INTELIGENTE: Direciona cada um para o seu quadrado
+        if usuario.cargo == 'SuperAdmin':
+            return redirect(url_for('superadmin'))
+        elif usuario.cargo == 'Diretor':
+            return redirect(url_for('portal_diretor'))
+        else:
+            return redirect(url_for('dashboard')) # Operadores vêm para cá
+            
     else:
         flash('Usuário ou senha incorretos.', 'danger')
         return redirect(url_for('index'))
@@ -76,11 +91,13 @@ def dashboard():
     if 'usuario_id' not in session:
         flash('Por favor, faça login para acessar o sistema.', 'warning')
         return redirect(url_for('index'))
-    
-    # Se quem estiver logado for o Diretor, redireciona para o portal exclusivo dele
+    # Se for SuperAdmin, joga pro painel Master
+    if session.get('usuario_cargo') == 'SuperAdmin':
+        return redirect(url_for('superadmin'))    
+    # Se for Diretor, joga pro painel dele
     if session.get('usuario_cargo') == 'Diretor':
-        return redirect(url_for('portal_diretor'))
-        
+        return redirect(url_for('portal_diretor'))  
+          
     # Caso contrário, carrega o painel normal do Operador/Bibliotecário
     id_escola = session['escola_id']
     ultimos_livros = Livro.query.filter_by(escola_id=id_escola).order_by(Livro.id.desc()).limit(3).all()
