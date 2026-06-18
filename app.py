@@ -296,21 +296,22 @@ def salvar_impressao():
         
     id_estudante = request.form.get('id_estudante')
     descricao = request.form.get('descricao')
-    tipo_impressao = request.form.get('tipo_impressao') # Atividade / Prova
+    tipo_impressao = request.form.get('tipo_impressao')
     serie = request.form.get('serie')
     turno = request.form.get('turno')
-    opcao_pagina = request.form.get('opcao_pagina') # Normal / Frente e Verso
-    quantidade_original = int(request.form.get('quantidade', 1))
+    opcao_pagina = request.form.get('opcao_pagina')
     
-    # LÓGICA DO BACKLOG: Se for frente e verso, divide por 2 (arredondando para cima se for ímpar)
+    # Captura o valor do formulário de forma segura
+    qtd_original = int(request.form.get('quantidade', 1))
+    
+    # Aplica a matemática do Backlog
     if opcao_pagina == 'Frente e Verso':
-        # Ex: 220 páginas vira 110 folhas. Se for 5 páginas, vira 3 folhas.
         import math
-        quantidade_final = math.ceil(quantidade_original / 2)
+        qtd_final = math.ceil(qtd_original / 2)
     else:
-        quantidade_final = quantity_original
+        qtd_final = qtd_original
 
-    # Cria o registro associando ao usuário logado (Auditoria)
+    # Cria o registro usando EXATAMENTE as colunas do seu models.py
     nova_imp = Impressao(
         id_estudante=id_estudante,
         descricao=descricao,
@@ -318,9 +319,9 @@ def salvar_impressao():
         serie=serie,
         turno=turno,
         opcao_pagina=opcao_pagina,
-        quantidade_original=quantidade_original,
-        quantidade_final=quantidade_final,
-        id_usuario_operacao=session['usuario_id'] # Quem realizou a operação
+        quantidade_original=qtd_original, # Mapeado para o banco
+        quantidade_final=qtd_final,       # Mapeado para o banco
+        id_usuario_operacao=session['usuario_id']
     )
     
     db.session.add(nova_imp)
