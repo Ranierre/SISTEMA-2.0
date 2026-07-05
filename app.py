@@ -56,6 +56,18 @@ def login():
     usuario = Usuario.query.filter_by(login=login_input).first()
     
     if usuario and usuario.verificar_senha(senha_input):
+        
+        # 🔒 Verifica se a escola pagou o boleto (Se está ativa)
+        escola = Escola.query.get(usuario.escola_id)
+        if escola and escola.status == 'Bloqueada' and usuario.cargo != 'SuperAdmin':
+            flash('O acesso desta instituição está temporariamente suspenso. Contate o administrador.', 'danger')
+            return redirect(url_for('index'))
+            
+        session['usuario_id'] = usuario.id
+    
+    usuario = Usuario.query.filter_by(login=login_input).first()
+    
+    if usuario and usuario.verificar_senha(senha_input):
         session['usuario_id'] = usuario.id
         session['usuario_nome'] = usuario.nome
         session['usuario_cargo'] = usuario.cargo
@@ -120,20 +132,22 @@ def portal_diretor():
     # Coleta todos os funcionários para listagem e gerenciamento
     usuarios = Usuario.query.filter_by(escola_id=session['escola_id']).all()
     
-    # Gerando dados para os Relatórios de Auditoria (Quantidade de ações por funcionário)
-    relatorio_atividades = []
-    for u in usuarios:
-        livros_cadastrados = Livro.query.filter_by(id_usuario_cadastro=u.id, escola_id=session['escola_id']).count()
-        emprestimos_livros = Emprestimo.query.filter_by(id_usuario_operacao=u.id, escola_id=session['escola_id']).count()
-        emprestimos_equip = EmprestimoEquipamento.query.filter_by(id_usuario_operacao=u.id, escola_id=session['escola_id']).count()
-        impressoes_gerenciadas = Impressao.query.filter_by(id_usuario_operacao=u.id, escola_id=session['escola_id']).count()
-        
-        relatorio_atividades.append({
-            'usuario': u,
-            'livros': livros_cadastrados,
-            'emprestimos': emprestimos_livros + emprestimos_equip,
-            'impressoes': impressoes_gerenciadas
-        })
+    # Gerando dados para os Relatórios de Auditoria
+        relatorio_atividades = []
+        for u in usuarios:
+            # CORREÇÃO: Como a variável 'u' já é um usuário filtrado daquela escola, 
+            # basta buscar as ações apenas pelo ID dele (u.id). 
+            livros_cadastrados = Livro.query.filter_by(id_usuario_cadastro=u.id).count()
+            emprestimos_livros = Emprestimo.query.filter_by(id_usuario_operacao=u.id).count()
+            emprestimos_equip = EmprestimoEquipamento.query.filter_by(id_usuario_operacao=u.id).count()
+            impressoes_gerenciadas = Impressao.query.filter_by(id_usuario_operacao=u.id).count()
+            
+            relatorio_atividades.append({
+                'usuario': u,
+                'livros': livros_cadastrados,
+                'emprestimos': emprestimos_livros + emprestimos_equip,
+                'impressoes': impressoes_gerenciadas
+            })
 
     # Coleta dados gerais da escola para o painel de relatórios do Diretor
     total_livros = Livro.query.count()
@@ -414,6 +428,34 @@ def nova_escola_cliente():
     flash(f'Cliente "{nome_escola}" registrado! Entregue o login "{login_diretor}" ao diretor.', 'success')
     return redirect(url_for('superadmin'))
 
+# Mudar status da Escola (Bloquear/Desbloquear)
+@app.route('/superadmin/escola/status/<int:id>', methods=['POST'])
+def alternar_status_escola(id):
+    if session.get('usuario_cargo') != 'SuperAdmin': return redirect(url_for('index'))
+    
+    escola = Escola.query.get_or_404(id)
+    # Proteção para você não bloquear a sua própria escola matriz
+    if escola.id == 1:
+        flash('A escola Matriz do sistema não pode ser bloqueada.', 'warning')
+    else:
+        escola.status = 'Bloqueada' if escola.status == 'Ativa' else 'Ativa'
+        db.session.commit()
+        flash(f'Status da escola "{escola.nome}" alterado para {escola.status}!', 'success')
+        
+    return redirect(url_for('superadmin'))
+
+# Editar Nome e CNPJ da Escola
+@app.route('/superadmin/escola/editar/<int:id>', methods=['POST'])
+def editar_escola(id):
+    if session.get('usuario_cargo') != 'SuperAdmin': return redirect(url_for('index'))
+    
+    escola = Escola.query.get_or_404(id)
+    escola.nome = request.form.get('nome_escola')
+    escola.cnpj = request.form.get('cnpj')
+    db.session.commit()
+    
+    flash(f'Dados da escola "{escola.nome}" atualizados com sucesso!', 'success')
+    return redirect(url_for('superadmin'))
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

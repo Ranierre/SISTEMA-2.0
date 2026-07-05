@@ -11,6 +11,7 @@ class Escola(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(150), nullable=False)
     cnpj = db.Column(db.String(20))
+    status = db.Column(db.String(20), default='Ativa') # 🔒 NOVO CAMPO: 'Ativa' ou 'Bloqueada'
     # Relacionamentos para facilitar buscas futuras
     usuarios = db.relationship('Usuario', backref='escola', lazy=True)
     livros = db.relationship('Livro', backref='escola_rel', lazy=True)

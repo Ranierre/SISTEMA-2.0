@@ -66,10 +66,32 @@
                     </thead>
                     <tbody>
                         {% for escola in escolas %}
-                        <tr>
+                        <!-- Pinta a linha de vermelho se estiver bloqueada -->
+                        <tr class="{% if escola.status == 'Bloqueada' %}table-danger{% endif %}">
                             <td>#{{ escola.id }}</td>
-                            <td><strong>{{ escola.nome }}</strong></td>
+                            <td>
+                                <strong>{{ escola.nome }}</strong>
+                                {% if escola.status == 'Bloqueada' %}
+                                <span class="badge bg-danger ms-2">Inadimplente</span>
+                                {% endif %}
+                            </td>
                             <td>{{ escola.cnpj or 'Não informado' }}</td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <!-- Botão Bloquear/Desbloquear -->
+                                    <form action="/superadmin/escola/status/{{ escola.id }}" method="POST">
+                                        {% if escola.status == 'Ativa' %}
+                                        <button type="submit" class="btn btn-sm btn-warning" title="Bloquear Acesso" onclick="return confirm('Tem certeza que deseja bloquear o acesso desta escola?');">
+                                            🔒 Bloquear
+                                        </button>
+                                        {% else %}
+                                        <button type="submit" class="btn btn-sm btn-success" title="Desbloquear Acesso">
+                                            🔓 Desbloquear
+                                        </button>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
