@@ -133,21 +133,21 @@ def portal_diretor():
     usuarios = Usuario.query.filter_by(escola_id=session['escola_id']).all()
     
     # Gerando dados para os Relatórios de Auditoria
-        relatorio_atividades = []
-        for u in usuarios:
+    relatorio_atividades = []
+    for u in usuarios:
             # CORREÇÃO: Como a variável 'u' já é um usuário filtrado daquela escola, 
             # basta buscar as ações apenas pelo ID dele (u.id). 
-            livros_cadastrados = Livro.query.filter_by(id_usuario_cadastro=u.id).count()
-            emprestimos_livros = Emprestimo.query.filter_by(id_usuario_operacao=u.id).count()
-            emprestimos_equip = EmprestimoEquipamento.query.filter_by(id_usuario_operacao=u.id).count()
-            impressoes_gerenciadas = Impressao.query.filter_by(id_usuario_operacao=u.id).count()
+        livros_cadastrados = Livro.query.filter_by(id_usuario_cadastro=u.id).count()
+        emprestimos_livros = Emprestimo.query.filter_by(id_usuario_operacao=u.id).count()
+        emprestimos_equip = EmprestimoEquipamento.query.filter_by(id_usuario_operacao=u.id).count()
+        impressoes_gerenciadas = Impressao.query.filter_by(id_usuario_operacao=u.id).count()
             
-            relatorio_atividades.append({
-                'usuario': u,
-                'livros': livros_cadastrados,
-                'emprestimos': emprestimos_livros + emprestimos_equip,
-                'impressoes': impressoes_gerenciadas
-            })
+        relatorio_atividades.append({
+            'usuario': u,
+            'livros': livros_cadastrados,
+            'emprestimos': emprestimos_livros + emprestimos_equip,
+            'impressoes': impressoes_gerenciadas
+        })
 
     # Coleta dados gerais da escola para o painel de relatórios do Diretor
     total_livros = Livro.query.count()
