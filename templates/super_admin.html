@@ -66,7 +66,6 @@
                     </thead>
                     <tbody>
                         {% for escola in escolas %}
-                        <!-- Pinta a linha de vermelho se estiver bloqueada -->
                         <tr class="{% if escola.status == 'Bloqueada' %}table-danger{% endif %}">
                             <td>#{{ escola.id }}</td>
                             <td>
@@ -77,22 +76,54 @@
                             </td>
                             <td>{{ escola.cnpj or 'Não informado' }}</td>
                             <td>
-                                <div class="d-flex gap-2">
-                                    <!-- Botão Bloquear/Desbloquear -->
+                                <div class="d-flex gap-1">
                                     <form action="/superadmin/escola/status/{{ escola.id }}" method="POST">
                                         {% if escola.status == 'Ativa' %}
-                                        <button type="submit" class="btn btn-sm btn-warning" title="Bloquear Acesso" onclick="return confirm('Tem certeza que deseja bloquear o acesso desta escola?');">
-                                            🔒 Bloquear
-                                        </button>
+                                        <button type="submit" class="btn btn-sm btn-warning" title="Bloquear">🔒</button>
                                         {% else %}
-                                        <button type="submit" class="btn btn-sm btn-success" title="Desbloquear Acesso">
-                                            🔓 Desbloquear
-                                        </button>
+                                        <button type="submit" class="btn btn-sm btn-success" title="Desbloquear">🔓</button>
                                         {% endif %}
+                                    </form>
+
+                                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalEditar{{ escola.id }}" title="Editar Escola">
+                                        ✏️
+                                    </button>
+
+                                    <form action="/superadmin/escola/excluir/{{ escola.id }}" method="POST">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Excluir" onclick="return confirm('ATENÇÃO: Tem certeza que deseja excluir esta escola e seus logins? Esta ação não tem volta!');">
+                                            🗑️
+                                        </button>
                                     </form>
                                 </div>
                             </td>
                         </tr>
+
+                        <div class="modal fade" id="modalEditar{{ escola.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title">Editar Dados do Cliente</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form action="/superadmin/escola/editar/{{ escola.id }}" method="POST">
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Nome da Escola</label>
+                                                <input type="text" name="nome_escola" class="form-control" value="{{ escola.nome }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">CNPJ</label>
+                                                <input type="text" name="cnpj" class="form-control" value="{{ escola.cnpj or '' }}">
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer d-flex justify-content-between">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-success">Salvar Alterações</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
                         {% endfor %}
                     </tbody>
                 </table>

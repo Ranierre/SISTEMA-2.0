@@ -453,5 +453,50 @@ def editar_escola(id):
     flash(f'Dados da escola "{escola.nome}" atualizados com sucesso!', 'success')
     return redirect(url_for('superadmin'))
 
+# -----------------------------------------------------
+# Editar Nome e CNPJ da Escola
+# -----------------------------------------------------
+@app.route('/superadmin/escola/editar/<int:id>', methods=['POST'])
+def editar_escola(id):
+    if session.get('usuario_cargo') != 'SuperAdmin': return redirect(url_for('index'))
+    
+    escola = Escola.query.get_or_404(id)
+    escola.nome = request.form.get('nome_escola')
+    escola.cnpj = request.form.get('cnpj')
+    db.session.commit()
+    
+    flash(f'Dados da escola "{escola.nome}" atualizados com sucesso!', 'success')
+    return redirect(url_for('superadmin'))
+
+# -----------------------------------------------------
+# Excluir Escola (Hard Delete)
+# -----------------------------------------------------
+@app.route('/superadmin/escola/excluir/<int:id>', methods=['POST'])
+def excluir_escola(id):
+    if session.get('usuario_cargo') != 'SuperAdmin': return redirect(url_for('index'))
+    
+    escola = Escola.query.get_or_404(id)
+    
+    # Proteção 1: Nunca excluir a escola Matriz do sistema
+    if escola.id == 1:
+        flash('Segurança: A escola Matriz do sistema não pode ser excluída.', 'danger')
+        return redirect(url_for('superadmin'))
+        
+    try:
+        # Apaga os usuários (diretores/operadores) vinculados a esta escola primeiro
+        Usuario.query.filter_by(escola_id=escola.id).delete()
+        
+        # Apaga a escola
+        db.session.delete(escola)
+        db.session.commit()
+        flash(f'A escola "{escola.nome}" foi excluída definitivamente do sistema.', 'success')
+        
+    except Exception as e:
+        # Proteção 2: Se a escola já tiver livros ou alunos, o banco impede a exclusão.
+        db.session.rollback()
+        flash('Erro de Integridade: Não é possível excluir esta escola pois ela já possui registros (livros/alunos/empréstimos) atrelados a ela. Recomendamos apenas Bloquear o acesso.', 'warning')
+        
+    return redirect(url_for('superadmin'))
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
