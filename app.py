@@ -50,42 +50,44 @@ with app.app_context():
 # ------------------------------------
 @app.route('/login', methods=['POST'])
 def login():
-    login_input = request.form.get('usuario')
-    senha_input = request.form.get('senha')
+    # 1. Pega os dados e usa o .strip() de forma segura para matar espaços falsos
+    login_input = request.form.get('usuario', '').strip()
+    senha_input = request.form.get('senha', '').strip()
     
+    # 2. Busca o usuário no banco
     usuario = Usuario.query.filter_by(login=login_input).first()
     
-    if usuario and usuario.verificar_senha(senha_input):
+    # 3. SORO DA VERDADE: Separa os erros para sabermos onde está falhando
+    if not usuario:
+        flash(f'Erro: O login "{login_input}" não existe no sistema!', 'danger')
+        return redirect(url_for('index'))
         
-        # 🔒 Verifica se a escola pagou o boleto (Se está ativa)
+    if not usuario.verificar_senha(senha_input):
+        flash('Erro: A senha está incorreta!', 'danger')
+        return redirect(url_for('index'))
+        
+    # 4. Verifica bloqueio de inadimplência da escola (Ignora se for SuperAdmin)
+    if usuario.cargo != 'SuperAdmin':
         escola = Escola.query.get(usuario.escola_id)
-        if escola and escola.status == 'Bloqueada' and usuario.cargo != 'SuperAdmin':
-            flash('O acesso desta instituição está temporariamente suspenso. Contate o administrador.', 'danger')
+        if escola and escola.status == 'Bloqueada':
+            flash('O acesso desta instituição está temporariamente suspenso.', 'danger')
             return redirect(url_for('index'))
             
-        session['usuario_id'] = usuario.id
+    # 5. Passou em todas as validações? Monta a sessão!
+    session['usuario_id'] = usuario.id
+    session['usuario_nome'] = usuario.nome
+    session['usuario_cargo'] = usuario.cargo
+    session['escola_id'] = usuario.escola_id 
     
-    usuario = Usuario.query.filter_by(login=login_input).first()
+    flash(f'Bem-vindo, {usuario.nome}!', 'success')
     
-    if usuario and usuario.verificar_senha(senha_input):
-        session['usuario_id'] = usuario.id
-        session['usuario_nome'] = usuario.nome
-        session['usuario_cargo'] = usuario.cargo
-        session['escola_id'] = usuario.escola_id 
-        
-        flash(f'Bem-vindo, {usuario.nome}!', 'success')
-        
-        # 🚀 CATRACA INTELIGENTE: Direciona cada um para o seu quadrado
-        if usuario.cargo == 'SuperAdmin':
-            return redirect(url_for('superadmin'))
-        elif usuario.cargo == 'Diretor':
-            return redirect(url_for('portal_diretor'))
-        else:
-            return redirect(url_for('dashboard')) # Operadores vêm para cá
-            
+    # 6. CATRACA INTELIGENTE: Redirecionamento por cargo
+    if usuario.cargo == 'SuperAdmin':
+        return redirect(url_for('superadmin'))
+    elif usuario.cargo == 'Diretor':
+        return redirect(url_for('portal_diretor'))
     else:
-        flash('Usuário ou senha incorretos.', 'danger')
-        return redirect(url_for('index'))
+        return redirect(url_for('dashboard'))
 
 # ------------------------------------
 # ROTA DE LOGOUT (Voltar para o Login)
@@ -396,8 +398,8 @@ def nova_escola_cliente():
     
     # Dados do primeiro Diretor dessa escola
     nome_diretor = request.form.get('nome_diretor')
-    login_diretor = request.form.get('login_diretor')
-    senha_diretor = request.form.get('senha_diretor')
+    login_diretor = request.form.get('login_diretor'). strip()
+    senha_diretor = request.form.get('senha_diretor').strip()
     
     if not nome_escola or not login_diretor or not senha_diretor:
         flash('Preencha os dados essenciais da escola e do diretor!', 'warning')
