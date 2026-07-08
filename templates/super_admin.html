@@ -88,6 +88,9 @@
                                     <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalEditar{{ escola.id }}" title="Editar Escola">
                                         ✏️
                                     </button>
+                                    <a href="/superadmin/escola/backup/{{ escola.id }}" class="btn btn-sm btn-info text-white" title="Baixar Backup (JSON)">
+                                        💾
+                                    </a>
 
                                     <form action="/superadmin/escola/excluir/{{ escola.id }}" method="POST">
                                         <button type="submit" class="btn btn-sm btn-danger" title="Excluir" onclick="return confirm('ATENÇÃO: Tem certeza que deseja excluir esta escola e seus logins? Esta ação não tem volta!');">
@@ -103,7 +106,7 @@
                                 <div class="modal-content">
                                     <div class="modal-header bg-primary text-white">
                                         <h5 class="modal-title">Editar Dados do Cliente</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button> 
                                     </div>
                                     <form action="/superadmin/escola/editar/{{ escola.id }}" method="POST">
                                         <div class="modal-body">

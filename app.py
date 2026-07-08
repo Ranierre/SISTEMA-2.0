@@ -1,5 +1,6 @@
 import os
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+import json
+from flask import Flask, render_template, request, redirect, url_for, flash, session, Response
 from models import db, Escola, Usuario, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
 from datetime import datetime
 
@@ -452,6 +453,42 @@ def editar_escola(id):
     
     flash(f'Dados da escola "{escola.nome}" atualizados com sucesso!', 'success')
     return redirect(url_for('superadmin'))
+def backup_escola(id):
+    if session.get('usuario_cargo') != 'SuperAdmin': return redirect(url_for('index'))
+    
+    escola = Escola.query.get_or_404(id)
+    
+    # Busca todos os dados vinculados à escola
+    livros = Livro.query.filter_by(escola_id=escola.id).all()
+    estudantes = Estudante.query.filter_by(escola_id=escola.id).all()
+    equipamentos = Equipamento.query.filter_by(escola_id=escola.id).all()
+    
+    # Empacota no formato JSON (Dicionário Python)
+    dados_backup = {
+        "escola": {
+            "nome": escola.nome,
+            "cnpj": escola.cnpj
+        },
+        "livros": [
+            {"titulo": l.titulo, "autor": l.autor, "isbn": l.isbn, "ano": l.ano} for l in livros
+        ],
+        "estudantes": [
+            {"nome": e.nome, "serie": e.serie, "telefone": e.telefone} for e in estudantes
+        ],
+        "equipamentos": [
+            {"nome": eq.nome, "tipo": eq.tipo} for eq in equipamentos
+        ]
+    }
+    
+    # Converte para texto JSON formatado (bonito e legível)
+    json_str = json.dumps(dados_backup, ensure_ascii=False, indent=4)
+    
+    # Força o navegador a baixar o arquivo em vez de tentar abrir na tela
+    return Response(
+        json_str, 
+        mimetype='application/json', 
+        headers={'Content-Disposition': f'attachment;filename=backup_{escola.nome.replace(" ", "_")}.json'}
+    )
 
 # -----------------------------------------------------
 # Editar Nome e CNPJ da Escola
