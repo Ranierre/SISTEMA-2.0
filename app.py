@@ -490,20 +490,7 @@ def backup_escola(id):
         headers={'Content-Disposition': f'attachment;filename=backup_{escola.nome.replace(" ", "_")}.json'}
     )
 
-# -----------------------------------------------------
-# Editar Nome e CNPJ da Escola
-# -----------------------------------------------------
-@app.route('/superadmin/escola/editar/<int:id>', methods=['POST'])
-def editar_escola(id):
-    if session.get('usuario_cargo') != 'SuperAdmin': return redirect(url_for('index'))
-    
-    escola = Escola.query.get_or_404(id)
-    escola.nome = request.form.get('nome_escola')
-    escola.cnpj = request.form.get('cnpj')
-    db.session.commit()
-    
-    flash(f'Dados da escola "{escola.nome}" atualizados com sucesso!', 'success')
-    return redirect(url_for('superadmin'))
+
 
 # -----------------------------------------------------
 # Excluir Escola (Hard Delete)
