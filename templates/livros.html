@@ -69,26 +69,34 @@ function buscarISBN() {
     btn.innerHTML = "⏳ Buscando...";
     btn.disabled = true;
 
-    fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)
-        .then(response => response.json())
+    // Trocamos o Google Books pelo BrasilAPI (Focado em livros brasileiros)
+    fetch(`https://brasilapi.com.br/api/isbn/v1/${isbn}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Livro não encontrado na base brasileira.');
+            }
+            return response.json();
+        })
         .then(data => {
             btn.innerHTML = "🔍 Buscar ISBN";
             btn.disabled = false;
 
-            if (data.totalItems > 0) {
-                let livro = data.items[0].volumeInfo;
-                document.getElementById('titulo').value = livro.title || '';
-                document.getElementById('autor').value = livro.authors ? livro.authors.join(', ') : '';
-                document.getElementById('ano').value = livro.publishedDate ? livro.publishedDate.substring(0, 4) : '';
-            } else {
-                alert("Livro não encontrado no banco de dados. Preencha manualmente.");
-            }
+            // O BrasilAPI devolve os dados de forma mais direta
+            document.getElementById('titulo').value = data.title || '';
+            document.getElementById('autor').value = data.authors ? data.authors.join(', ') : '';
+            document.getElementById('ano').value = data.year || '';
         })
         .catch(error => {
             console.error("Erro:", error);
             btn.innerHTML = "🔍 Buscar ISBN";
             btn.disabled = false;
-            alert("Erro de conexão.");
+            
+            // Limpa os campos caso não encontre
+            document.getElementById('titulo').value = '';
+            document.getElementById('autor').value = '';
+            document.getElementById('ano').value = '';
+            
+            alert("Livro não encontrado. Por favor, preencha manualmente.");
         });
 }
 </script>
