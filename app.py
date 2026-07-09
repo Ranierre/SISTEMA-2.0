@@ -165,36 +165,84 @@ def index():
     return render_template('index.html')
 
 
+# -----------------------------------------------------
+# Rota 1: Listar e Agrupar Livros
+# -----------------------------------------------------
 @app.route('/livros')
 def listar_livros():
     if 'usuario_id' not in session:
         return redirect(url_for('index'))
 
-    livros_da_escola = []
+    escola_id_atual = str(session.get('escola_id'))
     arquivo_csv = 'livros.csv'
+    
+    # Dicionário inteligente para agrupar os livros pelo título
+    livros_agrupados = {}
 
-    # 🔍 SORO DA VERDADE: Verifica se o arquivo existe onde deveria
     if os.path.isfile(arquivo_csv):
         with open(arquivo_csv, mode='r', encoding='utf-8') as f:
             reader = csv.reader(f)
             cabecalho = next(reader, None) 
             
             for index, linha in enumerate(reader, start=1):
-                # 🛑 MODO DEBUG: Pega TODOS os livros, ignorando a trava da escola
-                if linha and len(linha) >= 4: 
-                    livros_da_escola.append({
-                        'id': index, 
-                        'titulo': linha[1],
-                        'autor': linha[2],
-                        'ano': linha[3],
-                        'status': 'Disponível'
-                    })
+                # Verifica se a linha não está vazia e pertence à escola logada
+                if linha and len(linha) >= 4 and str(linha[0]) == escola_id_atual:
+                    titulo = linha[1].strip()
                     
-        flash(f'DEBUG: {len(livros_da_escola)} livros encontrados no arquivo CSV!', 'info')
-    else:
-        flash('DEBUG: O arquivo livros.csv não foi encontrado no servidor!', 'warning')
+                    # Se o livro já existe na lista, apenas soma +1 na quantidade
+                    if titulo in livros_agrupados:
+                        livros_agrupados[titulo]['quantidade'] += 1
+                    # Se é um livro novo, cadastra ele com quantidade 1
+                    else:
+                        livros_agrupados[titulo] = {
+                            'id': index, # Guarda o ID (linha) do primeiro exemplar para poder excluir
+                            'titulo': titulo,
+                            'autor': linha[2],
+                            'ano': linha[3],
+                            'status': 'Disponível',
+                            'quantidade': 1
+                        }
+
+    # Transforma o dicionário de volta em uma lista para enviar ao HTML
+    livros_da_escola = list(livros_agrupados.values())
 
     return render_template('livros.html', livros=livros_da_escola)
+
+# -----------------------------------------------------
+# Rota 2: Excluir Livro (Lendo do CSV)
+# -----------------------------------------------------
+@app.route('/livros/deletar/<int:id>')
+def deletar_livro(id):
+    if 'usuario_id' not in session: return redirect(url_for('index'))
+    escola_id_atual = str(session.get('escola_id'))
+    arquivo_csv = 'livros.csv'
+    
+    linhas_mantidas = []
+    apagou_um = False
+
+    if os.path.isfile(arquivo_csv):
+        with open(arquivo_csv, mode='r', encoding='utf-8') as f:
+            reader = csv.reader(f)
+            cabecalho = next(reader, None)
+            if cabecalho: linhas_mantidas.append(cabecalho)
+            
+            # Copia todas as linhas, MENOS a linha que o usuário mandou excluir
+            for index, linha in enumerate(reader, start=1):
+                if index == id and str(linha[0]) == escola_id_atual and not apagou_um:
+                    apagou_um = True # Achou a linha exata, pula ela (deleta)
+                    continue
+                linhas_mantidas.append(linha)
+        
+        # Sobrescreve o arquivo com a linha removida
+        if apagou_um:
+            with open(arquivo_csv, mode='w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+                writer.writerows(linhas_mantidas)
+            flash('Uma cópia do livro foi removida do acervo.', 'success')
+        else:
+            flash('Livro não encontrado.', 'danger')
+
+    return redirect(url_for('listar_livros'))
 
 @app.route('/livros/adicionar', methods=['POST'])
 def adicionar_livro():
