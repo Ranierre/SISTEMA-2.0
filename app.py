@@ -1,5 +1,6 @@
 import os
 import json
+import csv
 from flask import Flask, render_template, request, redirect, url_for, flash, session, Response
 from models import db, Escola, Usuario, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
 from datetime import datetime
@@ -171,17 +172,38 @@ def listar_livros():
 
 @app.route('/livros/adicionar', methods=['POST'])
 def adicionar_livro():
-    novo_livro = Livro(
-        escola_id=session['escola_id'], # 🔒 Carimbo da Escola
-        titulo=titulo,
-        autor=autor,
-        ano=ano,
-        isbn=isbn,
-        classificacao=classificacao,
-        id_usuario_cadastro=session['usuario_id']
-    )
-    db.session.add(novo_livro)
-    db.session.commit()
+    # 1. O FIX: Pescando os dados que vieram do formulário HTML
+    titulo = request.form.get('titulo')
+    autor = request.form.get('autor')
+    ano = request.form.get('ano')
+    isbn = request.form.get('isbn')
+    classificacao = request.form.get('classificacao', 'Geral') 
+
+    # 2. Gravando no nosso banco de dados em tabela CSV
+    arquivo_csv = 'livros.csv'
+    arquivo_existe = os.path.isfile(arquivo_csv)
+    
+    with open(arquivo_csv, mode='a', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        
+        # Se for o primeiro registro do sistema, cria os cabeçalhos das colunas
+        if not arquivo_existe:
+            writer.writerow([
+                'escola_id', 'titulo', 'autor', 'ano', 'isbn', 'classificacao', 'id_usuario_cadastro'
+            ])
+            
+        # Salva a linha com os dados devidamente capturados e o carimbo da escola
+        writer.writerow([
+            session.get('escola_id'),
+            titulo,
+            autor,
+            ano,
+            isbn,
+            classificacao,
+            session.get('usuario_id')
+        ])
+
+    flash('Livro adicionado com sucesso ao acervo!', 'success')
     return redirect(url_for('listar_livros'))
 
 @app.route('/livros/editar/<int:id>', methods=['POST'])
