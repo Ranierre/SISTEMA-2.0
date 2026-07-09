@@ -123,6 +123,9 @@ def dashboard():
     
     return render_template('dashboard.html', livros=ultimos_livros, impressoes=impressoes, emprestimos=ultimos_emprestimos)
 
+import csv
+import os
+
 # ------------------------------------
 # 📊 PORTAL EXCLUSIVO DO DIRETOR
 # ------------------------------------
@@ -132,33 +135,52 @@ def portal_diretor():
         flash('Acesso restrito à diretoria.', 'danger')
         return redirect(url_for('dashboard'))
 
-    # Puxa os usuários da escola do diretor
+    escola_id_atual = str(session.get('escola_id'))
+    
+    # 1. Puxa os usuários da escola do diretor
     usuarios = Usuario.query.filter_by(escola_id=session['escola_id']).all()
 
-    # 🛑 MODO DE SEGURANÇA: Contagem zerada temporariamente
+    # 2. Faz a contagem real de livros cadastrados por cada funcionário lendo o CSV
+    contagem_livros_por_usuario = {}
+    total_livros_escola = 0
+    arquivo_csv = 'livros.csv'
+    
+    if os.path.isfile(arquivo_csv):
+        with open(arquivo_csv, mode='r', encoding='utf-8') as f:
+            reader = csv.reader(f)
+            next(reader, None) # Pula o cabeçalho
+            for linha in reader:
+                # Verifica se a linha pertence a esta escola
+                if linha and len(linha) >= 7 and str(linha[0]) == escola_id_atual:
+                    total_livros_escola += 1
+                    # A coluna índice 6 guarda o ID do usuário que fez o cadastro
+                    id_operador = str(linha[6])
+                    contagem_livros_por_usuario[id_operador] = contagem_livros_por_usuario.get(id_operador, 0) + 1
+
+    # 3. Monta o relatório cruzando o funcionário com a produtividade dele
     relatorio_atividades = []
     for u in usuarios:
+        qtd_livros = contagem_livros_por_usuario.get(str(u.id), 0)
         relatorio_atividades.append({
             'usuario': u,
-            'livros': 0,
-            'emprestimos': 0,
-            'impressoes': 0
+            'livros': qtd_livros,
+            'emprestimos': 0, # (Será atualizado quando migrarmos os empréstimos)
+            'impressoes': 0   # (Será atualizado quando migrarmos as impressões)
         })
-        
-    return render_template('diretor.html', usuarios=usuarios, relatorio_atividades=relatorio_atividades)
 
-    # Coleta dados gerais da escola para o painel de relatórios do Diretor
-    total_livros = Livro.query.count()
+    # 4. Coleta os totais de alunos e impressões
     total_estudantes = Estudante.query.count()
     total_impressoes = Impressao.query.count()
 
+    # 5. Envia TUDO de uma vez só para o HTML correto
+    # IMPORTANTE: Verifique se o nome do seu arquivo HTML é 'portal_diretor.html' ou 'diretor.html'
+    # e ajuste na linha abaixo se necessário.
     return render_template('portal_diretor.html', 
                            atividades=relatorio_atividades, 
                            usuarios=usuarios,
-                           total_livros=total_livros,
+                           total_livros=total_livros_escola,
                            total_estudantes=total_estudantes,
                            total_impressoes=total_impressoes)
-
     
 @app.route('/')
 def index():
