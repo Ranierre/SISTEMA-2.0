@@ -5,11 +5,29 @@
 
 <div class="card p-3 mb-4">
     <h5>Cadastrar Novo Livro</h5>
+    
     <form action="/livros/adicionar" method="POST" class="row g-3">
-        <div class="col-md-4"><input type="text" name="titulo" class="form-control" placeholder="Título" required></div>
-        <div class="col-md-3"><input type="text" name="autor" class="form-control" placeholder="Autor" required></div>
-        <div class="col-md-2"><input type="number" name="ano" class="form-control" placeholder="Ano"></div>
-        <div class="col-md-3"><button type="submit" class="btn btn-success w-100">Adicionar</button></div>
+        <div class="col-md-12">
+            <div class="input-group shadow-sm">
+                <input type="text" class="form-control bg-light" name="isbn" id="isbn" placeholder="Digite o ISBN do livro para preenchimento automático (opcional)">
+                <button class="btn btn-primary" type="button" id="btnBuscar" onclick="buscarISBN()">
+                    🔍 Buscar ISBN
+                </button>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <input type="text" name="titulo" id="titulo" class="form-control" placeholder="Título" required>
+        </div>
+        <div class="col-md-3">
+            <input type="text" name="autor" id="autor" class="form-control" placeholder="Autor" required>
+        </div>
+        <div class="col-md-2">
+            <input type="number" name="ano" id="ano" class="form-control" placeholder="Ano">
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-success w-100">Adicionar Livro</button>
+        </div>
     </form>
 </div>
 
@@ -37,4 +55,41 @@
         {% endfor %}
     </tbody>
 </table>
+
+<script>
+function buscarISBN() {
+    let isbn = document.getElementById('isbn').value.replace(/\D/g, '');
+    let btn = document.getElementById('btnBuscar');
+
+    if (isbn.length < 10) {
+        alert("Por favor, digite um ISBN válido.");
+        return;
+    }
+
+    btn.innerHTML = "⏳ Buscando...";
+    btn.disabled = true;
+
+    fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)
+        .then(response => response.json())
+        .then(data => {
+            btn.innerHTML = "🔍 Buscar ISBN";
+            btn.disabled = false;
+
+            if (data.totalItems > 0) {
+                let livro = data.items[0].volumeInfo;
+                document.getElementById('titulo').value = livro.title || '';
+                document.getElementById('autor').value = livro.authors ? livro.authors.join(', ') : '';
+                document.getElementById('ano').value = livro.publishedDate ? livro.publishedDate.substring(0, 4) : '';
+            } else {
+                alert("Livro não encontrado no banco de dados. Preencha manualmente.");
+            }
+        })
+        .catch(error => {
+            console.error("Erro:", error);
+            btn.innerHTML = "🔍 Buscar ISBN";
+            btn.disabled = false;
+            alert("Erro de conexão.");
+        });
+}
+</script>
 {% endblock %}
