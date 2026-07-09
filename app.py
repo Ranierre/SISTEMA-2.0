@@ -289,13 +289,6 @@ def editar_livro(id):
     db.session.commit()
     return redirect(url_for('listar_livros'))
 
-@app.route('/livros/deletar/<int:id>')
-def deletar_livro(id):
-    livro = Livro.query.get(id)
-    db.session.delete(livro)
-    db.session.commit()
-    return redirect(url_for('listar_livros'))
-
 
 @app.route('/emprestimos')
 def listar_emprestimos():
