@@ -167,8 +167,34 @@ def index():
 
 @app.route('/livros')
 def listar_livros():
-    livros = Livro.query.filter_by(escola_id=session['escola_id']).all()
-    return render_template('livros.html', livros=livros)
+    if 'usuario_id' not in session:
+        return redirect(url_for('index'))
+
+    livros_da_escola = []
+    arquivo_csv = 'livros.csv'
+
+    # 🔍 SORO DA VERDADE: Verifica se o arquivo existe onde deveria
+    if os.path.isfile(arquivo_csv):
+        with open(arquivo_csv, mode='r', encoding='utf-8') as f:
+            reader = csv.reader(f)
+            cabecalho = next(reader, None) 
+            
+            for index, linha in enumerate(reader, start=1):
+                # 🛑 MODO DEBUG: Pega TODOS os livros, ignorando a trava da escola
+                if linha and len(linha) >= 4: 
+                    livros_da_escola.append({
+                        'id': index, 
+                        'titulo': linha[1],
+                        'autor': linha[2],
+                        'ano': linha[3],
+                        'status': 'Disponível'
+                    })
+                    
+        flash(f'DEBUG: {len(livros_da_escola)} livros encontrados no arquivo CSV!', 'info')
+    else:
+        flash('DEBUG: O arquivo livros.csv não foi encontrado no servidor!', 'warning')
+
+    return render_template('livros.html', livros=livros_da_escola)
 
 @app.route('/livros/adicionar', methods=['POST'])
 def adicionar_livro():
