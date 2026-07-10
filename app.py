@@ -127,7 +127,7 @@ import csv
 import os
 
 # ------------------------------------
-# 📊 PORTAL EXCLUSIVO DO DIRETOR
+# 4. PORTAL EXCLUSIVO DO DIRETOR (Via PostgreSQL)
 # ------------------------------------
 @app.route('/portal_diretor')
 def portal_diretor():
@@ -135,46 +135,29 @@ def portal_diretor():
         flash('Acesso restrito à diretoria.', 'danger')
         return redirect(url_for('dashboard'))
 
-    escola_id_atual = str(session.get('escola_id'))
-    
-    # 1. Puxa os usuários da escola do diretor
+    # Puxa os usuários desta escola
     usuarios = Usuario.query.filter_by(escola_id=session['escola_id']).all()
-
-    # 2. Faz a contagem real de livros cadastrados por cada funcionário lendo o CSV
-    contagem_livros_por_usuario = {}
-    total_livros_escola = 0
-    arquivo_csv = 'livros.csv'
     
-    if os.path.isfile(arquivo_csv):
-        with open(arquivo_csv, mode='r', encoding='utf-8') as f:
-            reader = csv.reader(f)
-            next(reader, None) # Pula o cabeçalho
-            for linha in reader:
-                # Verifica se a linha pertence a esta escola
-                if linha and len(linha) >= 7 and str(linha[0]) == escola_id_atual:
-                    total_livros_escola += 1
-                    # A coluna índice 6 guarda o ID do usuário que fez o cadastro
-                    id_operador = str(linha[6])
-                    contagem_livros_por_usuario[id_operador] = contagem_livros_por_usuario.get(id_operador, 0) + 1
-
-    # 3. Monta o relatório cruzando o funcionário com a produtividade dele
+    # Busca todos os livros desta escola no Banco de Dados de uma vez
+    todos_livros = Livro.query.filter_by(escola_id=session['escola_id']).all()
+    total_livros_escola = len(todos_livros)
+    
     relatorio_atividades = []
     for u in usuarios:
-        qtd_livros = contagem_livros_por_usuario.get(str(u.id), 0)
+        # Conta quantos livros na lista pertencem a este usuário específico
+        qtd_livros = sum(1 for livro in todos_livros if str(livro.id_usuario_cadastro) == str(u.id))
+        
         relatorio_atividades.append({
             'usuario': u,
             'livros': qtd_livros,
-            'emprestimos': 0, # (Será atualizado quando migrarmos os empréstimos)
-            'impressoes': 0   # (Será atualizado quando migrarmos as impressões)
+            'emprestimos': 0,
+            'impressoes': 0
         })
 
-    # 4. Coleta os totais de alunos e impressões
-    total_estudantes = Estudante.query.count()
+    # Coleta de estudantes e impressões
+    total_estudantes = Estudante.query.count() 
     total_impressoes = Impressao.query.count()
 
-    # 5. Envia TUDO de uma vez só para o HTML correto
-    # IMPORTANTE: Verifique se o nome do seu arquivo HTML é 'portal_diretor.html' ou 'diretor.html'
-    # e ajuste na linha abaixo se necessário.
     return render_template('portal_diretor.html', 
                            atividades=relatorio_atividades, 
                            usuarios=usuarios,
@@ -187,128 +170,91 @@ def index():
     return render_template('index.html')
 
 
-# -----------------------------------------------------
-# Rota 1: Listar e Agrupar Livros
-# -----------------------------------------------------
+# ------------------------------------
+# 2. LISTAR E AGRUPAR (Via PostgreSQL)
+# ------------------------------------
 @app.route('/livros')
 def listar_livros():
-    if 'usuario_id' not in session:
+    if 'usuario_id' not in session: 
         return redirect(url_for('index'))
 
-    escola_id_atual = str(session.get('escola_id'))
-    arquivo_csv = 'livros.csv'
+    # Busca todos os livros DESTA escola no Banco de Dados
+    livros_banco = Livro.query.filter_by(escola_id=session['escola_id']).all()
     
-    # Dicionário inteligente para agrupar os livros pelo título
     livros_agrupados = {}
 
-    if os.path.isfile(arquivo_csv):
-        with open(arquivo_csv, mode='r', encoding='utf-8') as f:
-            reader = csv.reader(f)
-            cabecalho = next(reader, None) 
-            
-            for index, linha in enumerate(reader, start=1):
-                # Verifica se a linha não está vazia e pertence à escola logada
-                if linha and len(linha) >= 4 and str(linha[0]) == escola_id_atual:
-                    titulo = linha[1].strip()
-                    
-                    # Se o livro já existe na lista, apenas soma +1 na quantidade
-                    if titulo in livros_agrupados:
-                        livros_agrupados[titulo]['quantidade'] += 1
-                    # Se é um livro novo, cadastra ele com quantidade 1
-                    else:
-                        livros_agrupados[titulo] = {
-                            'id': index, # Guarda o ID (linha) do primeiro exemplar para poder excluir
-                            'titulo': titulo,
-                            'autor': linha[2],
-                            'ano': linha[3],
-                            'status': 'Disponível',
-                            'quantidade': 1
-                        }
+    for livro in livros_banco:
+        titulo = livro.titulo.strip()
+        
+        # Lógica de Agrupamento por Quantidade
+        if titulo in livros_agrupados:
+            livros_agrupados[titulo]['quantidade'] += 1
+        else:
+            livros_agrupados[titulo] = {
+                'id': livro.id, 
+                'titulo': titulo,
+                'autor': livro.autor,
+                'ano': livro.ano,
+                'status': 'Disponível',
+                'quantidade': 1
+            }
 
-    # Transforma o dicionário de volta em uma lista para enviar ao HTML
     livros_da_escola = list(livros_agrupados.values())
-
     return render_template('livros.html', livros=livros_da_escola)
 
-# -----------------------------------------------------
-# Rota 2: Excluir Livro (Lendo do CSV)
-# -----------------------------------------------------
+# ------------------------------------
+# 3. EXCLUIR LIVRO (Via PostgreSQL)
+# ------------------------------------
 @app.route('/livros/deletar/<int:id>')
 def deletar_livro(id):
-    if 'usuario_id' not in session: return redirect(url_for('index'))
-    escola_id_atual = str(session.get('escola_id'))
-    arquivo_csv = 'livros.csv'
-    
-    linhas_mantidas = []
-    apagou_um = False
-
-    if os.path.isfile(arquivo_csv):
-        with open(arquivo_csv, mode='r', encoding='utf-8') as f:
-            reader = csv.reader(f)
-            cabecalho = next(reader, None)
-            if cabecalho: linhas_mantidas.append(cabecalho)
-            
-            # Copia todas as linhas, MENOS a linha que o usuário mandou excluir
-            for index, linha in enumerate(reader, start=1):
-                if index == id and str(linha[0]) == escola_id_atual and not apagou_um:
-                    apagou_um = True # Achou a linha exata, pula ela (deleta)
-                    continue
-                linhas_mantidas.append(linha)
+    if 'usuario_id' not in session: 
+        return redirect(url_for('index'))
         
-        # Sobrescreve o arquivo com a linha removida
-        if apagou_um:
-            with open(arquivo_csv, mode='w', newline='', encoding='utf-8') as f:
-                writer = csv.writer(f)
-                writer.writerows(linhas_mantidas)
-            flash('Uma cópia do livro foi removida do acervo.', 'success')
-        else:
-            flash('Livro não encontrado.', 'danger')
+    # Puxa o livro específico do banco
+    livro = Livro.query.get(id)
+    
+    # Segurança: Verifica se o livro existe e se pertence à escola do usuário logado
+    if livro and str(livro.escola_id) == str(session['escola_id']):
+        db.session.delete(livro)
+        db.session.commit()
+        flash('Uma unidade do livro foi removida do acervo.', 'success')
+    else:
+        flash('Livro não encontrado ou você não tem permissão.', 'danger')
 
     return redirect(url_for('listar_livros'))
 
+# ------------------------------------
+# 1. ADICIONAR LIVRO (Via PostgreSQL)
+# ------------------------------------
 @app.route('/livros/adicionar', methods=['POST'])
 def adicionar_livro():
-    # 1. O FIX: Pescando os dados que vieram do formulário HTML
+    if 'usuario_id' not in session: 
+        return redirect(url_for('index'))
+
     titulo = request.form.get('titulo')
     autor = request.form.get('autor')
     ano = request.form.get('ano')
     isbn = request.form.get('isbn')
-    classificacao = request.form.get('classificacao', 'Geral') 
+    classificacao = request.form.get('classificacao', 'Geral')
 
-    # 2. Gravando no nosso banco de dados em tabela CSV
-    arquivo_csv = 'livros.csv'
-    arquivo_existe = os.path.isfile(arquivo_csv)
-    
-    with open(arquivo_csv, mode='a', newline='', encoding='utf-8') as f:
-        writer = csv.writer(f)
-        
-        # Se for o primeiro registro do sistema, cria os cabeçalhos das colunas
-        if not arquivo_existe:
-            writer.writerow([
-                'escola_id', 'titulo', 'autor', 'ano', 'isbn', 'classificacao', 'id_usuario_cadastro'
-            ])
-            
-        # Salva a linha com os dados devidamente capturados e o carimbo da escola
-        writer.writerow([
-            session.get('escola_id'),
-            titulo,
-            autor,
-            ano,
-            isbn,
-            classificacao,
-            session.get('usuario_id')
-        ])
+    if not titulo or not autor:
+        flash('Título e Autor são obrigatórios!', 'danger')
+        return redirect(url_for('listar_livros'))
+
+    # Salva direto no Banco de Dados em Nuvem
+    novo_livro = Livro(
+        escola_id=session['escola_id'],
+        titulo=titulo,
+        autor=autor,
+        ano=ano,
+        isbn=isbn,
+        classificacao=classificacao,
+        id_usuario_cadastro=session['usuario_id']
+    )
+    db.session.add(novo_livro)
+    db.session.commit()
 
     flash('Livro adicionado com sucesso ao acervo!', 'success')
-    return redirect(url_for('listar_livros'))
-
-@app.route('/livros/editar/<int:id>', methods=['POST'])
-def editar_livro(id):
-    livro = Livro.query.get(id)
-    livro.titulo = request.form['titulo']
-    livro.autor = request.form['autor']
-    livro.ano = request.form['ano']
-    db.session.commit()
     return redirect(url_for('listar_livros'))
 
 
