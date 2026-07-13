@@ -289,20 +289,42 @@ def devolver(id):
     return redirect(url_for('listar_emprestimos'))
 
 
+# ------------------------------------
+# GERENCIAR ESTUDANTES / PROFESSORES
+# ------------------------------------
 @app.route('/estudantes', methods=['GET', 'POST'])
 def estudantes():
+    if 'usuario_id' not in session:
+        return redirect(url_for('index'))
+
+    # Se o usuário clicou no botão "Cadastrar" (Enviou o formulário)
     if request.method == 'POST':
-        # Pega os novos campos: serie e telefone
-        novo = Estudante(
+        # 1. PESCANDO OS DADOS DO FORMULÁRIO HTML
+        nome = request.form.get('nome')
+        serie = request.form.get('serie')
+        telefone = request.form.get('telefone')
+
+        # Validação básica de segurança
+        if not nome:
+            flash('O campo Nome é obrigatório!', 'danger')
+            return redirect(url_for('estudantes'))
+
+        # 2. SALVANDO NO BANCO DE DADOS (PostgreSQL)
+        novo_estudante = Estudante(
             escola_id=session['escola_id'],
             nome=nome,
             serie=serie,
             telefone=telefone
         )
-        db.session.add(novo)
+        db.session.add(novo_estudante)
         db.session.commit()
-    estudantes = Estudante.query.filter_by(escola_id=session['escola_id']).all()
-    return render_template('estudantes.html', estudantes=estudantes)
+        
+        flash('Cadastro realizado com sucesso!', 'success')
+        return redirect(url_for('estudantes'))
+
+    # Se for apenas para exibir a página (GET), carrega a lista da escola
+    lista_estudantes = Estudante.query.filter_by(escola_id=session['escola_id']).all()
+    return render_template('estudantes.html', estudantes=lista_estudantes)
 
 @app.route('/equipamentos/<tipo>')
 def listar_equipamentos(tipo):
