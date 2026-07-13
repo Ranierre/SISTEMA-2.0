@@ -92,5 +92,7 @@ class Impressao(db.Model):
     status = db.Column(db.String(20), default='Pendente')
     data_solicitacao = db.Column(db.DateTime, default=datetime.now)
     id_usuario_operacao = db.Column(db.Integer, db.ForeignKey('usuario.id'))
+    folhas = db.Column(db.Integer, nullable=True, default=1) 
+    status = db.Column(db.String(20), default='Pendente')
 
     estudante = db.relationship('Estudante', backref='pedidos_impressao')

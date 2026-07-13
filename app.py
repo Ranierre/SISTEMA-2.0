@@ -121,7 +121,10 @@ def dashboard():
     impressoes_pendentes = Impressao.query.filter_by(escola_id=session['escola_id'], status='Pendente').all()
     ultimos_emprestimos = Emprestimo.query.join(Livro).filter(Livro.escola_id == id_escola).order_by(Emprestimo.id.desc()).limit(3).all()
     
-    return render_template('dashboard.html', livros=ultimos_livros, impressoes=impressoes, emprestimos=ultimos_emprestimos)
+    return render_template('dashboard.html', 
+                       livros=ultimos_livros, 
+                       impressoes=impressoes_pendentes, # <-- AQUI ESTÁ A CORREÇÃO
+                       emprestimos=ultimos_emprestimos)
 
 import csv
 import os
@@ -631,6 +634,17 @@ def concluir_impressao(id):
         flash('Impressão marcada como concluída!', 'success')
         
     return redirect(url_for('dashboard')) # Volta para o painel
+
+@app.route('/atualizar_banco')
+def atualizar_banco():
+    try:
+        # Tenta adicionar as colunas no banco de dados existente
+        db.session.execute(db.text('ALTER TABLE impressao ADD COLUMN folhas INTEGER;'))
+        db.session.execute(db.text("ALTER TABLE impressao ADD COLUMN status VARCHAR(20) DEFAULT 'Pendente';"))
+        db.session.commit()
+        return "Banco de dados atualizado com sucesso! Pode voltar ao sistema."
+    except Exception as e:
+        return f"Aviso (O banco já estava atualizado ou ocorreu um erro): {e}"
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
