@@ -78,11 +78,12 @@
                         <hr>
 
                         <h6>🖨️ Impressões Pendentes</h6>
-                        <ul class="mb-3">
-                            {% for imp in impressoes %}
-                                <li><strong>{{ imp.estudante.nome }}:</strong> {{ imp.descricao }} ({{ imp.quantidade }} fls)</li>
-                            {% else %}
-                                <li class="text-muted">Nenhuma impressão pendente.</li>
+                        <ul>
+                            {% for imp in impressoes_pendentes %}
+                            <li>
+                                <strong>{{ imp.nome_professor }}</strong>: {{ imp.descricao }} ({{ imp.folhas }} fls)
+                                <a href="/impressoes/concluir/{{ imp.id }}" class="badge bg-success text-decoration-none ms-2" title="Marcar como Concluída">✔ Concluir</a>
+                            </li>
                             {% endfor %}
                         </ul>
 

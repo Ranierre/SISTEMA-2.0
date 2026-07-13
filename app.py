@@ -118,7 +118,7 @@ def dashboard():
     # Caso contrário, carrega o painel normal do Operador/Bibliotecário
     id_escola = session['escola_id']
     ultimos_livros = Livro.query.filter_by(escola_id=id_escola).order_by(Livro.id.desc()).limit(3).all()
-    impressoes = Impressao.query.filter_by(escola_id=id_escola, status='Pendente').all()
+    impressoes_pendentes = Impressao.query.filter_by(escola_id=session['escola_id'], status='Pendente').all()
     ultimos_emprestimos = Emprestimo.query.join(Livro).filter(Livro.escola_id == id_escola).order_by(Emprestimo.id.desc()).limit(3).all()
     
     return render_template('dashboard.html', livros=ultimos_livros, impressoes=impressoes, emprestimos=ultimos_emprestimos)
@@ -142,28 +142,41 @@ def portal_diretor():
     todos_livros = Livro.query.filter_by(escola_id=session['escola_id']).all()
     total_livros_escola = len(todos_livros)
     
+    # Puxa todas as impressões da escola (Pendentes e Concluídas)
+    todas_impressoes = Impressao.query.filter_by(escola_id=session['escola_id']).all()
+    
+    total_solicitacoes_escola = len(todas_impressoes)
+    # Soma a quantidade de folhas de todos os pedidos
+    total_folhas_escola = sum(imp.folhas for imp in todas_impressoes if imp.folhas)
+
     relatorio_atividades = []
     for u in usuarios:
-        # Conta quantos livros na lista pertencem a este usuário específico
+        # Filtra livros
         qtd_livros = sum(1 for livro in todos_livros if str(livro.id_usuario_cadastro) == str(u.id))
         
+        # Filtra impressões feitas por ESTE funcionário
+        impressoes_usuario = [imp for imp in todas_impressoes if str(imp.id_usuario_cadastro) == str(u.id)]
+        qtd_solicitacoes_usuario = len(impressoes_usuario)
+        qtd_folhas_usuario = sum(imp.folhas for imp in impressoes_usuario if imp.folhas)
+
         relatorio_atividades.append({
             'usuario': u,
             'livros': qtd_livros,
             'emprestimos': 0,
-            'impressoes': 0
+            'impressoes_solicitacoes': qtd_solicitacoes_usuario,
+            'impressoes_folhas': qtd_folhas_usuario
         })
 
-    # Coleta de estudantes e impressões
+    # Coleta de estudantes
     total_estudantes = Estudante.query.count() 
-    total_impressoes = Impressao.query.count()
 
     return render_template('portal_diretor.html', 
                            atividades=relatorio_atividades, 
                            usuarios=usuarios,
                            total_livros=total_livros_escola,
                            total_estudantes=total_estudantes,
-                           total_impressoes=total_impressoes)
+                           total_solicitacoes_impressoes=total_solicitacoes_escola,
+                           total_folhas_impressas=total_folhas_escola)
     
 @app.route('/')
 def index():
@@ -600,6 +613,24 @@ def excluir_escola(id):
         flash('Erro de Integridade: Não é possível excluir esta escola pois ela já possui registros (livros/alunos/empréstimos) atrelados a ela. Recomendamos apenas Bloquear o acesso.', 'warning')
         
     return redirect(url_for('superadmin'))
+
+# ------------------------------------
+# CONCLUIR IMPRESSÃO
+# ------------------------------------
+@app.route('/impressoes/concluir/<int:id>')
+def concluir_impressao(id):
+    if 'usuario_id' not in session: 
+        return redirect(url_for('index'))
+        
+    impressao = Impressao.query.get(id)
+    
+    # Verifica se a impressão existe e se é da mesma escola
+    if impressao and str(impressao.escola_id) == str(session['escola_id']):
+        impressao.status = 'Concluída' # Muda o status
+        db.session.commit()
+        flash('Impressão marcada como concluída!', 'success')
+        
+    return redirect(url_for('dashboard')) # Volta para o painel
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

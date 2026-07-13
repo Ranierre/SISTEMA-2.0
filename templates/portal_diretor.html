@@ -36,7 +36,8 @@
         <div class="col-md-4">
             <div class="card bg-light border-dark shadow-sm text-center p-3">
                 <h6>🖨️ Total de Impressões Solicitadas</h6>
-                <h3>{{ total_impressoes }}</h3>
+                <h3>{{ total_solicitacoes_impressoes }} <small class="text-muted fs-6">pedidos</small></h3>
+                <p class="mb-0 fw-bold text-secondary">({{ total_folhas_impressas }} folhas no total)</p>
             </div>
         </div>
     </div>
@@ -95,7 +96,7 @@
                             <td class="text-center">
                                 <span class="badge bg-info text-dark" title="Livros">📚 {{ item.livros }}</span>
                                 <span class="badge bg-warning text-dark" title="Empréstimos">🔄 {{ item.emprestimos }}</span>
-                                <span class="badge bg-success text-dark" title="Impressões">🖨️ {{ item.impressoes }}</span>
+                                <span class="badge bg-success text-dark" title="Impressões">🖨️ {{ item.impressoes_solicitacoes }} ped. / {{ item.impressoes_folhas }} fls</span>
                             </td>
                             <td>
                                 {% if item.usuario.id != session.get('usuario_id') %}

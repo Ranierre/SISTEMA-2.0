@@ -1,0 +1,57 @@
+# 📚 Sistema de Gerenciamento de Biblioteca (SaaS Multi-tenant)
+
+![Python](https://img.shields.io/badge/Python-3.14-blue?style=for-the-badge&logo=python)
+![Flask](https://img.shields.io/badge/Flask-3.1.3-black?style=for-the-badge&logo=flask)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-purple?style=for-the-badge&logo=bootstrap)
+![Render](https://img.shields.io/badge/Deploy-Render-success?style=for-the-badge&logo=render)
+
+Um sistema robusto de gerenciamento de bibliotecas escolares construído com arquitetura **Software as a Service (SaaS)** e **Multi-tenant**. Desenvolvido para centralizar o controle de acervos, empréstimos de livros e equipamentos (como Chromebooks e DataShows), além do agendamento de impressões.
+
+Este projeto faz parte do meu portfólio de Engenharia de Software (5º Semestre), demonstrando a aplicação prática de padrões de projeto, consumo de APIs externas e gerenciamento de estado em aplicações web.
+
+## 🚀 Destaques da Arquitetura
+
+O sistema foi desenhado com foco em segurança, isolamento de dados e usabilidade, implementando conceitos avançados de desenvolvimento back-end:
+
+*   **🏢 Arquitetura Multi-tenant:** Uma única instância da aplicação atende múltiplas escolas simultaneamente. Os dados são rigorosamente isolados na camada de aplicação, garantindo que usuários de uma escola não tenham acesso ao acervo ou aos relatórios de outra.
+*   **🔐 Role-Based Access Control (RBAC):** Controle de acesso estruturado em três camadas hierárquicas:
+    *   *SuperAdmin:* Gerencia o cadastro e o status das escolas clientes na plataforma, além de ter acesso à exportação de backups.
+    *   *Diretor Escolar:* Gestor máximo dentro de um tenant específico. Responsável por cadastrar os operadores (funcionários) e monitorar os relatórios gerais.
+    *   *Operador (Bibliotecário):* Focado na operação diária (cadastros de livros, alunos e registros de empréstimos).
+*   **💾 Armazenamento Otimizado em CSV:** O banco de dados foi estruturado utilizando arquivos de tabela CSV, garantindo leveza, facilidade de auditoria manual e portabilidade imediata dos dados transacionais sem a necessidade de instâncias pesadas de bancos relacionais tradicionais.
+*   **🤖 Automação e Integração RESTful:** Integração assíncrona (via JavaScript Fetch API) com a **BrasilAPI** para busca de metadados de livros (Título, Autor, Ano) a partir da inserção do código ISBN, eliminando a digitação manual e garantindo a padronização do acervo.
+*   **📦 Portabilidade de Dados (Backup JSON):** Módulo de exportação de dados implementado para o SuperAdmin, permitindo a extração instantânea de toda a base de dados de uma escola estruturada em JSON, respeitando princípios de governança e devolução de dados ao cliente.
+
+## 🛠️ Tecnologias Utilizadas
+
+**Back-end:**
+*   Python
+*   Flask (Microframework)
+*   Manipulação nativa de CSV para persistência de dados
+*   Gunicorn (Servidor WSGI para produção)
+
+**Front-end:**
+*   HTML5 / CSS3 / JavaScript (Vanilla)
+*   Bootstrap 5.3 (Design responsivo e componentes UI)
+*   Integração Client-side com APIs REST externas
+
+**Infraestrutura & Deploy:**
+*   Git & GitHub (Controle de versão)
+*   Render (Hospedagem em nuvem PaaS)
+
+## ⚙️ Principais Funcionalidades
+
+- [x] Login seguro com controle de sessão.
+- [x] Painel de SuperAdmin (CRUD de Escolas clientes e controle de inadimplência).
+- [x] Painel da Diretoria (Gestão da equipe de funcionários).
+- [x] Dashboard Operacional dinâmico com alertas e métricas.
+- [x] Cadastro de Acervo automatizado por ISBN.
+- [x] Lógica de agrupamento de livros por quantidade em estoque.
+- [x] Gestão de Empréstimos (Livros e Equipamentos de TI).
+- [x] Fila de agendamento de impressões.
+
+## 💻 Como rodar o projeto localmente
+
+1. Clone o repositório:
+```bash
+git clone [https://github.com/SEU_USUARIO/SISTEMA-2.0.git](https://github.com/SEU_USUARIO/SISTEMA-2.0.git)  
