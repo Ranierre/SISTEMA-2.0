@@ -150,7 +150,7 @@ def portal_diretor():
     
     total_solicitacoes_escola = len(todas_impressoes)
     # Soma a quantidade de folhas de todos os pedidos
-    total_folhas_escola = sum(imp.folhas for imp in todas_impressoes if imp.folhas)
+    total_folhas_escola = sum(imp.quantidade_final for imp in todas_impressoes if imp.quantidade_final)
 
     relatorio_atividades = []
     for u in usuarios:
@@ -160,7 +160,7 @@ def portal_diretor():
         # Filtra impressões feitas por ESTE funcionário
         impressoes_usuario = [imp for imp in todas_impressoes if str(imp.id_usuario_cadastro) == str(u.id)]
         qtd_solicitacoes_usuario = len(impressoes_usuario)
-        qtd_folhas_usuario = sum(imp.folhas for imp in impressoes_usuario if imp.folhas)
+        qtd_folhas_usuario = sum(imp.quantidade_final for imp in impressoes_usuario if imp.quantidade_final)
 
         relatorio_atividades.append({
             'usuario': u,

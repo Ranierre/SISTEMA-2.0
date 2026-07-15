@@ -81,7 +81,7 @@
                         <ul>
                             {% for imp in impressoes_pendentes %}
                             <li>
-                                <strong>{{ imp.nome_professor }}</strong>: {{ imp.descricao }} ({{ imp.folhas }} fls)
+                                <strong>{{ imp.nome_professor }}</strong>: {{ imp.descricao }} ({{ imp.quantidade_final }} fls)
                                 <a href="/impressoes/concluir/{{ imp.id }}" class="badge bg-success text-decoration-none ms-2" title="Marcar como Concluída">✔ Concluir</a>
                             </li>
                             {% endfor %}
