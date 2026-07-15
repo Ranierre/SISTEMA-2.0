@@ -78,11 +78,16 @@
                         <hr>
 
                         <h6>🖨️ Impressões Pendentes</h6>
-                        <ul>
+                       <ul>
                             {% for imp in impressoes %}
-                                <li>{{ imp.descricao }} ({{ imp.quantidade_final }} fls)</li>
+                            <li>
+                                {{ imp.descricao }} ({{ imp.quantidade_final }} fls)
+                                
+                                <!-- ESTE É O BOTÃO DE DAR BAIXA QUE FALTAVA -->
+                                <a href="/impressoes/concluir/{{ imp.id }}" class="badge bg-success text-decoration-none ms-2" title="Dar baixa nesta impressão">✔ Concluir</a>
+                            </li>
                             {% else %}
-                                <li class="text-muted">Nenhuma impressão na fila.</li>
+                            <li class="text-muted">Nenhuma impressão na fila.</li>
                             {% endfor %}
                         </ul>
 
