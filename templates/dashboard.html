@@ -79,11 +79,10 @@
 
                         <h6>🖨️ Impressões Pendentes</h6>
                         <ul>
-                            {% for imp in impressoes_pendentes %}
-                            <li>
-                                <strong>{{ imp.nome_professor }}</strong>: {{ imp.descricao }} ({{ imp.quantidade_final }} fls)
-                                <a href="/impressoes/concluir/{{ imp.id }}" class="badge bg-success text-decoration-none ms-2" title="Marcar como Concluída">✔ Concluir</a>
-                            </li>
+                            {% for imp in impressoes %}
+                                <li>{{ imp.descricao }} ({{ imp.quantidade_final }} fls)</li>
+                            {% else %}
+                                <li class="text-muted">Nenhuma impressão na fila.</li>
                             {% endfor %}
                         </ul>
 

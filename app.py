@@ -122,10 +122,9 @@ def dashboard():
     ultimos_emprestimos = Emprestimo.query.join(Livro).filter(Livro.escola_id == id_escola).order_by(Emprestimo.id.desc()).limit(3).all()
     
     return render_template('dashboard.html', 
-                       livros=ultimos_livros, 
-                       impressoes=impressoes_pendentes, # <-- AQUI ESTÁ A CORREÇÃO
-                       emprestimos=ultimos_emprestimos)
-
+                    livros=ultimos_livros, 
+                    impressoes=impressoes_pendentes, 
+                    emprestimos=ultimos_emprestimos)
 import csv
 import os
 
@@ -158,7 +157,7 @@ def portal_diretor():
         qtd_livros = sum(1 for livro in todos_livros if str(livro.id_usuario_cadastro) == str(u.id))
         
         # Filtra impressões feitas por ESTE funcionário
-        impressoes_usuario = [imp for imp in todas_impressoes if str(imp.id_usuario_cadastro) == str(u.id)]
+        impressoes_usuario = [imp for imp in todas_impressoes if str(imp.id_usuario_operacao) == str(u.id)]
         qtd_solicitacoes_usuario = len(impressoes_usuario)
         qtd_folhas_usuario = sum(imp.quantidade_final for imp in impressoes_usuario if imp.quantidade_final)
 
