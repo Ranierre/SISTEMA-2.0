@@ -717,5 +717,14 @@ def importar_pdf_estudantes():
 
     return redirect(url_for('estudantes'))
 
+@app.route('/atualizar_banco_estudante')
+def atualizar_banco_estudante():
+    try:
+        db.session.execute(db.text('ALTER TABLE estudante ADD COLUMN matricula VARCHAR(50);'))
+        db.session.commit()
+        return "Coluna matricula adicionada com sucesso! O banco está pronto."
+    except Exception as e:
+        return f"Aviso (O banco já estava atualizado ou ocorreu um erro): {e}"
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
