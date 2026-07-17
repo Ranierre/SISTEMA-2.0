@@ -4,30 +4,36 @@
 <h2>🎓 Gerenciar Estudantes</h2>
 
 <div class="card p-3 mb-4">
+    <!-- 1º FORMULÁRIO: CADASTRO MANUAL -->
     <form action="/estudantes" method="POST" class="row g-3">
         <div class="col-md-4">
             <input type="text" name="nome" class="form-control" placeholder="Nome Completo" required>
         </div>
         <div class="col-md-3">
-            <input type="text" name="serie" class="form-control" placeholder="Série (Ex: 5º Ano)" required>
+            <input type="text" name="serie" class="form-control" placeholder="Série (Ex: 5º Ano)">
         </div>
         <div class="col-md-3">
-            <input type="text" name="telefone" class="form-control" placeholder="Telefone / WhatsApp" required>
+            <input type="text" name="telefone" class="form-control" placeholder="Telefone / WhatsApp">
         </div>
         <div class="col-md-2">
             <button type="submit" class="btn btn-primary w-100">Cadastrar</button>
         </div>
-        <div class="card p-3 shadow-sm bg-light border">
-            <h6>📄 Importação em Lote (PDF)</h6>
-            <p class="small text-muted mb-2">O PDF deve listar os alunos no formato: <strong>Matrícula - Nome - Série - Telefone</strong>.</p>
-    
-            <!-- O atributo enctype é OBRIGATÓRIO para enviar arquivos -->
-            <form action="/estudantes/importar_pdf" method="POST" enctype="multipart/form-data" class="d-flex align-items-center">
-                <input type="file" name="arquivo_pdf" accept=".pdf" class="form-control form-control-sm me-2" required>
-                <button type="submit" class="btn btn-sm btn-dark">Importar</button>
-            </form>
-        </div>
-    </form>
+    </form> 
+<!-- AQUI É O SEGREDO: O formulário manual FECHA AQUI! -->
+
+    <hr class="my-4">
+
+<!-- 2º FORMULÁRIO: IMPORTAÇÃO EM LOTE (PDF) -->
+    <div class="card p-3 shadow-sm bg-light border mb-4">
+        <h6>📄 Importação em Lote (PDF)</h6>
+        <p class="small text-muted mb-2">O PDF deve listar os alunos no formato: <strong>Matrícula - Nome - Série - Telefone</strong>.</p>
+        
+        <!-- O atributo enctype é OBRIGATÓRIO para enviar arquivos -->
+        <form action="/estudantes/importar_pdf" method="POST" enctype="multipart/form-data" class="d-flex align-items-center">
+            <input type="file" name="arquivo_pdf" accept=".pdf" class="form-control form-control-sm me-2" required>
+            <button type="submit" class="btn btn-sm btn-dark">Importar</button>
+        </form>
+    </div>
 </div>
 
 <table class="table bg-white shadow-sm">
