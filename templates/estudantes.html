@@ -17,6 +17,16 @@
         <div class="col-md-2">
             <button type="submit" class="btn btn-primary w-100">Cadastrar</button>
         </div>
+        <div class="card p-3 shadow-sm bg-light border">
+            <h6>📄 Importação em Lote (PDF)</h6>
+            <p class="small text-muted mb-2">O PDF deve listar os alunos no formato: <strong>Matrícula - Nome - Série - Telefone</strong>.</p>
+    
+            <!-- O atributo enctype é OBRIGATÓRIO para enviar arquivos -->
+            <form action="/estudantes/importar_pdf" method="POST" enctype="multipart/form-data" class="d-flex align-items-center">
+                <input type="file" name="arquivo_pdf" accept=".pdf" class="form-control form-control-sm me-2" required>
+                <button type="submit" class="btn btn-sm btn-dark">Importar</button>
+            </form>
+        </div>
     </form>
 </div>
 

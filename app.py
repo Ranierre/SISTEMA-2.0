@@ -4,6 +4,9 @@ import csv
 from flask import Flask, render_template, request, redirect, url_for, flash, session, Response
 from models import db, Escola, Usuario, Livro, Estudante, Emprestimo, Equipamento, EmprestimoEquipamento, Impressao
 from datetime import datetime
+import io
+import re
+import pdfplumber
 
 
 app = Flask(__name__)
@@ -644,6 +647,75 @@ def atualizar_banco():
         return "Banco de dados atualizado com sucesso! Pode voltar ao sistema."
     except Exception as e:
         return f"Aviso (O banco já estava atualizado ou ocorreu um erro): {e}"
+
+# ------------------------------------
+# IMPORTAÇÃO EM LOTE VIA PDF
+# ------------------------------------
+@app.route('/estudantes/importar_pdf', methods=['POST'])
+def importar_pdf_estudantes():
+    if 'usuario_id' not in session:
+        return redirect(url_for('index'))
+
+    arquivo = request.files.get('arquivo_pdf')
+    
+    if not arquivo or arquivo.filename == '':
+        flash('Nenhum arquivo PDF foi selecionado.', 'warning')
+        return redirect(url_for('estudantes'))
+
+    if not arquivo.filename.lower().endswith('.pdf'):
+        flash('O arquivo precisa ser um PDF.', 'danger')
+        return redirect(url_for('estudantes'))
+
+    try:
+        alunos_adicionados = 0
+        
+        # Abre o PDF diretamente na memória (sem salvar no disco)
+        with pdfplumber.open(io.BytesIO(arquivo.read())) as pdf:
+            for pagina in pdf.pages:
+                texto = pagina.extract_text()
+                if not texto:
+                    continue
+                
+                # Quebra a página em linhas
+                linhas = texto.split('\n')
+                
+                for linha in linhas:
+                    # ---------------------------------------------------------
+                    # ⚠️ O MOTOR DO SCRAPING (REGEX)
+                    # Este padrão procura: Matrícula (números) - Nome - Série - Telefone
+                    # Exemplo esperado no PDF: 202601 - Saimon Brito - 3 Ano - 73988818602
+                    # ---------------------------------------------------------
+                    padrao = r'(\d+)\s*-\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*-\s*(.+?)\s*-\s*(\d+)'
+                    match = re.search(padrao, linha)
+                    
+                    if match:
+                        matricula_extraida = match.group(1).strip()
+                        nome_extraido = match.group(2).strip()
+                        serie_extraida = match.group(3).strip()
+                        telefone_extraido = match.group(4).strip()
+                        
+                        # Cria o aluno no formato do seu banco
+                        novo_estudante = Estudante(
+                            escola_id=session['escola_id'],
+                            nome=nome_extraido,
+                            matricula=matricula_extraida,
+                            serie=serie_extraida,
+                            telefone=telefone_extraido
+                        )
+                        db.session.add(novo_estudante)
+                        alunos_adicionados += 1
+
+        if alunos_adicionados > 0:
+            db.session.commit()
+            flash(f'Sucesso! {alunos_adicionados} alunos foram importados do PDF.', 'success')
+        else:
+            flash('Nenhum aluno encontrado. Verifique se o PDF está no formato "Matrícula - Nome - Série - Telefone".', 'warning')
+
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Erro ao processar o arquivo PDF: {str(e)}', 'danger')
+
+    return redirect(url_for('estudantes'))
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

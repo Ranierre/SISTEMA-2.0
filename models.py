@@ -45,6 +45,7 @@ class Estudante(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     escola_id = db.Column(db.Integer, db.ForeignKey('escola.id'), nullable=False) # 🔒
     nome = db.Column(db.String(200), nullable=False)
+    matricula = db.Column(db.String(50), nullable=True)
     serie = db.Column(db.String(50))
     telefone = db.Column(db.String(20))
 
