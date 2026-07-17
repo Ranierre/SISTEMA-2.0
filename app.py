@@ -321,6 +321,7 @@ def estudantes():
         nome = request.form.get('nome')
         serie = request.form.get('serie')
         telefone = request.form.get('telefone')
+        matricula = request.form.get('matricula') # <-- Nova linha aqui!
 
         # Validação básica de segurança
         if not nome:
@@ -331,6 +332,7 @@ def estudantes():
         novo_estudante = Estudante(
             escola_id=session['escola_id'],
             nome=nome,
+            matricula=matricula, # <-- E nova linha aqui!
             serie=serie,
             telefone=telefone
         )
@@ -685,25 +687,43 @@ def importar_pdf_estudantes():
                     # Este padrão procura: Matrícula (números) - Nome - Série - Telefone
                     # Exemplo esperado no PDF: 202601 - Saimon Brito - 3 Ano - 73988818602
                     # ---------------------------------------------------------
-                    padrao = r'(\d+)\s*[-–—]\s*(.+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
-                    match = re.search(padrao, linha)
+                    # 1. Tenta o formato completo (Matrícula - Nome - Série - Telefone)
+                padrao_completo = r'(\d+)\s*[-–—]\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
+                
+                # 2. Tenta o formato do SIGEduc (Matrícula | Nome | Situação)
+                padrao_sigeduc = r'(\d{8,20})\s*\|\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*\|'
+                
+                match_completo = re.search(padrao_completo, linha)
+                match_sigeduc = re.search(padrao_sigeduc, linha)
+                
+                if match_completo:
+                    # Achou todos os dados!
+                    matricula_extraida = match_completo.group(1).strip()
+                    nome_extraido = match_completo.group(2).strip()
+                    serie_extraida = match_completo.group(3).strip()
+                    telefone_extraido = match_completo.group(4).strip()
                     
-                    if match:
-                        matricula_extraida = match.group(1).strip()
-                        nome_extraido = match.group(2).strip()
-                        serie_extraida = match.group(3).strip()
-                        telefone_extraido = match.group(4).strip()
-                        
-                        # Cria o aluno no formato do seu banco
-                        novo_estudante = Estudante(
-                            escola_id=session['escola_id'],
-                            nome=nome_extraido,
-                            matricula=matricula_extraida,
-                            serie=serie_extraida,
-                            telefone=telefone_extraido
-                        )
-                        db.session.add(novo_estudante)
-                        alunos_adicionados += 1
+                elif match_sigeduc:
+                    # É o PDF do SIGEduc! Pega matrícula e nome, e ignora o resto.
+                    matricula_extraida = match_sigeduc.group(1).strip()
+                    nome_extraido = match_sigeduc.group(2).strip()
+                    serie_extraida = ""
+                    telefone_extraido = ""
+                    
+                else:
+                    # Não encontrou aluno nesta linha, pula para a próxima
+                    continue
+                    
+                # Cria o aluno no formato do seu banco
+                novo_estudante = Estudante(
+                    escola_id=session['escola_id'],
+                    nome=nome_extraido,
+                    matricula=matricula_extraida,
+                    serie=serie_extraida,
+                    telefone=telefone_extraido
+                )
+                db.session.add(novo_estudante)
+                alunos_adicionados += 1
 
         if alunos_adicionados > 0:
             db.session.commit()
