@@ -685,7 +685,7 @@ def importar_pdf_estudantes():
                     # Este padrão procura: Matrícula (números) - Nome - Série - Telefone
                     # Exemplo esperado no PDF: 202601 - Saimon Brito - 3 Ano - 73988818602
                     # ---------------------------------------------------------
-                    padrao = r'(\d+)\s*-\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*-\s*(.+?)\s*-\s*(\d+)'
+                    padrao = r'(\d+)\s*[-–—]\s*(.+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
                     match = re.search(padrao, linha)
                     
                     if match:
