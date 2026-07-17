@@ -7,7 +7,7 @@
         <form action="/emprestimos/novo" method="POST" class="row g-3">
             <div class="col-md-5">
                 <label>Selecionar Livro (Disponíveis):</label>
-                <select name="id_livro" class="form-select" required>
+                <select name="id_livro" class="form-control select2" required>
                     {% for livro in livros %}
                         <option value="{{ livro.id }}">{{ livro.titulo }} - {{ livro.autor }}</option>
                     {% endfor %}
@@ -15,7 +15,7 @@
             </div>
             <div class="col-md-5">
                 <label>Estudante:</label>
-                <select name="id_estudante" class="form-select" required>
+                <select name="id_estudante" class="form-control select2" required>
                     {% for estudante in estudantes %}
                         <option value="{{ estudante.id }}">{{ estudante.nome }} ({{ estudante.matricula }})</option>
                     {% endfor %}
@@ -61,4 +61,24 @@
         </tbody>
     </table>
 </div>
+<!-- 1. Estilos visuais do Select2 -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<!-- 2. jQuery (Motor necessário para o Select2 funcionar) -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+<!-- 3. O próprio Select2 -->
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<!-- 4. O Script que liga a busca nas caixas -->
+<script>
+    $(document).ready(function() {
+        // Encontra tudo que tem a classe 'select2' e transforma em barra de pesquisa
+        $('.select2').select2({
+            placeholder: "Clique e digite para buscar...",
+            allowClear: true,
+            width: '100%' // Garante que a barra não fique espremida
+        });
+    });
+</script>
 {% endblock %}
