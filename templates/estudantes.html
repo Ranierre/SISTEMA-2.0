@@ -42,14 +42,23 @@
             <th>Nome</th>
             <th>Série</th>
             <th>Telefone</th>
+            <th class="text-center">Ações</th> <!-- Adicionamos o cabeçalho aqui -->
         </tr>
     </thead>
     <tbody>
         {% for estudante in estudantes %}
         <tr>
-            <td>{{ estudante.nome }}</td>
-            <td>{{ estudante.serie }}</td>
-            <td>{{ estudante.telefone }}</td>
+            <td class="align-middle">{{ estudante.nome }}</td>
+            <td class="align-middle">{{ estudante.serie }}</td>
+            <td class="align-middle">{{ estudante.telefone }}</td>
+            <td class="text-center align-middle">
+                
+                <!-- O Botão de Excluir com alerta de confirmação -->
+                <a href="/estudantes/deletar/{{ estudante.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Tem certeza que deseja excluir o cadastro de {{ estudante.nome }}?');">
+                    🗑️ Excluir
+                </a>
+
+            </td>
         </tr>
         {% endfor %}
     </tbody>

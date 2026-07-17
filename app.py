@@ -725,6 +725,31 @@ def atualizar_banco_estudante():
         return "Coluna matricula adicionada com sucesso! O banco está pronto."
     except Exception as e:
         return f"Aviso (O banco já estava atualizado ou ocorreu um erro): {e}"
+    
+# ------------------------------------
+# EXCLUIR ESTUDANTE / PROFESSOR
+# ------------------------------------
+@app.route('/estudantes/deletar/<int:id>')
+def deletar_estudante(id):
+    if 'usuario_id' not in session: 
+        return redirect(url_for('index'))
+        
+    estudante = Estudante.query.get(id)
+    
+    # Segurança: Verifica se o aluno existe e é da mesma escola do usuário logado
+    if estudante and str(estudante.escola_id) == str(session['escola_id']):
+        try:
+            db.session.delete(estudante)
+            db.session.commit()
+            flash(f'Cadastro de {estudante.nome} removido com sucesso.', 'success')
+        except Exception as e:
+            # Se o aluno tiver algum empréstimo de livro ou impressão presa a ele, o banco impede a exclusão.
+            db.session.rollback()
+            flash('Não é possível excluir este aluno pois ele possui histórico de empréstimos ou impressões no sistema.', 'danger')
+    else:
+        flash('Aluno não encontrado ou você não tem permissão.', 'danger')
+
+    return redirect(url_for('estudantes'))
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
