@@ -692,7 +692,7 @@ def importar_pdf_estudantes():
                     padrao_completo = r'(\d+)\s*[-–—]\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
                     
                     # 2. Tenta o formato do SIGEduc (Matrícula | Nome | Situação)
-                    padrao_sigeduc = r'(\d{8,20})\s*\|\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*\|'
+                    padrao_sigeduc = r'(\d{8,25})[\s\|]+([A-Za-zÀ-ÖØ-öø-ÿ\s]+)'
                     
                     match_completo = re.search(padrao_completo, linha)
                     match_sigeduc = re.search(padrao_sigeduc, linha)
@@ -705,11 +705,15 @@ def importar_pdf_estudantes():
                         telefone_extraido = match_completo.group(4).strip()
                         
                     elif match_sigeduc:
-                        # É o PDF do SIGEduc! Pega matrícula e nome, e ignora o resto.
+                        # Achou o formato SIGEduc!
                         matricula_extraida = match_sigeduc.group(1).strip()
-                        nome_extraido = match_sigeduc.group(2).strip()
+                        
+                        # Pega todo o texto da frente e arranca a palavra MATRICULADO e eventuais barras
+                        nome_bruto = match_sigeduc.group(2)
+                        nome_extraido = nome_bruto.replace('MATRICULADO', '').replace('|', '').strip()
+                        
                         serie_extraida = ""
-                        telefone_extraido = ""
+                        telefone_extraido = "
                         
                     else:
                         # Não encontrou aluno nesta linha, pula para a próxima
