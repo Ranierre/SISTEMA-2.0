@@ -713,7 +713,7 @@ def importar_pdf_estudantes():
                         nome_extraido = nome_bruto.replace('MATRICULADO', '').replace('|', '').strip()
                         
                         serie_extraida = ""
-                        telefone_extraido = "
+                        telefone_extraido = ""
                         
                     else:
                         # Não encontrou aluno nesta linha, pula para a próxima
