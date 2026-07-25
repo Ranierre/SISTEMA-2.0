@@ -47,18 +47,19 @@
             <th>Nome</th>
             <th>Série</th>
             <th>Telefone</th>
-            <th class="text-center">Ações</th> <!-- Adicionamos o cabeçalho aqui -->
+            <th class="text-center">Ações</th>
         </tr>
     </thead>
     <tbody>
         {% for estudante in estudantes %}
         <tr>
+            <!-- AQUI ESTAVA O PROBLEMA: Faltava imprimir a matrícula na primeira coluna! -->
+            <td class="align-middle">{{ estudante.matricula }}</td>
             <td class="align-middle">{{ estudante.nome }}</td>
             <td class="align-middle">{{ estudante.serie }}</td>
             <td class="align-middle">{{ estudante.telefone }}</td>
             <td class="text-center align-middle">
                 
-                <!-- O Botão de Excluir com alerta de confirmação -->
                 <a href="/estudantes/deletar/{{ estudante.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Tem certeza que deseja excluir o cadastro de {{ estudante.nome }}?');">
                     🗑️ Excluir
                 </a>
@@ -68,4 +69,7 @@
         {% endfor %}
     </tbody>
 </table>
+{% if not estudantes %}
+    <p class="text-muted mt-3">Nenhum estudante cadastrado.</p>
+{% endif %}
 {% endblock %}
