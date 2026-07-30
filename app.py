@@ -694,8 +694,9 @@ def importar_pdf_estudantes():
                     # 2. Formato SIGEduc (Matrícula | Nome | Situação)
                     padrao_sigeduc = r'(\d{8,25})[\s\|]+([A-Za-zÀ-ÖØ-öø-ÿ\s]+)'
 
-                    # 3. NOVO: Formato Invertido (Nome | Matrícula Série | Telefone)
-                    padrao_invertido = r'([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*\|\s*(\d+)\s+(.+?Ano)[\s\|]*([0-9\s\-\(\)]+)'
+                   # 3. Formato Invertido flexível (Aceita com barra '|' OU apenas com espaços entre as colunas)
+                    # Exemplo que ele lê agora: "Ana Silva   48271935 2º Ano   (21) 98765-4321"
+                    padrao_invertido = r'([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[\s\|]+\s*(\d{6,20})\s+(.+?Ano)\s*[\s\|]*([0-9\s\-\(\)]{8,})'
                     
                     match_completo = re.search(padrao_completo, linha)
                     match_sigeduc = re.search(padrao_sigeduc, linha)
