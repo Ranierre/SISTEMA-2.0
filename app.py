@@ -651,9 +651,9 @@ def atualizar_banco():
     except Exception as e:
         return f"Aviso (O banco já estava atualizado ou ocorreu um erro): {e}"
 
-# ------------------------------------
-# IMPORTAÇÃO EM LOTE VIA PDF
-# ------------------------------------
+# -------------------------------------------------------------
+# IMPORTAÇÃO EM LOTE VIA PDF (TABELAS E TEXTO)
+# -------------------------------------------------------------
 @app.route('/estudantes/importar_pdf', methods=['POST'])
 def importar_pdf_estudantes():
     if 'usuario_id' not in session:
@@ -672,76 +672,121 @@ def importar_pdf_estudantes():
     try:
         alunos_adicionados = 0
         
-        # Abre o PDF diretamente na memória (sem salvar no disco)
         with pdfplumber.open(io.BytesIO(arquivo.read())) as pdf:
             for pagina in pdf.pages:
-                texto = pagina.extract_text()
-                if not texto:
-                    continue
-                
-                # Quebra a página em linhas
-                linhas = texto.split('\n')
-                
-                for linha in linhas:
-                    # ---------------------------------------------------------
-                    # ⚠️ O MOTOR DO SCRAPING (REGEX)
-                    # Este padrão procura: Matrícula (números) - Nome - Série - Telefone
-                    # Exemplo esperado no PDF: 202601 - Saimon Brito - 3 Ano - 73988818602
-                    # ---------------------------------------------------------
-                    # 1. Formato com traços (Matrícula - Nome - Série - Telefone)
-                    padrao_completo = r'(\d+)\s*[-–—]\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
-                    
-                    # 2. Formato SIGEduc (Matrícula | Nome | Situação)
-                    padrao_sigeduc = r'(\d{8,25})[\s\|]+([A-Za-zÀ-ÖØ-öø-ÿ\s]+)'
-
-                   # 3. Formato Invertido flexível (Aceita com barra '|' OU apenas com espaços entre as colunas)
-                    # Exemplo que ele lê agora: "Ana Silva   48271935 2º Ano   (21) 98765-4321"
-                    padrao_invertido = r'([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[\s\|]+\s*(\d{6,20})\s+(.+?Ano)\s*[\s\|]*([0-9\s\-\(\)]{8,})'
-                    
-                    match_completo = re.search(padrao_completo, linha)
-                    match_sigeduc = re.search(padrao_sigeduc, linha)
-                    match_invertido = re.search(padrao_invertido, linha)
-                    
-                    if match_completo:
-                        matricula_extraida = match_completo.group(1).strip()
-                        nome_extraido = match_completo.group(2).strip()
-                        serie_extraida = match_completo.group(3).strip()
-                        telefone_extraido = match_completo.group(4).strip()
-                    
-                    elif match_invertido:
-                        # Aqui a extração é adaptada porque o PDF está invertido!
-                        nome_extraido = match_invertido.group(1).strip()
-                        matricula_extraida = match_invertido.group(2).strip()
-                        serie_extraida = match_invertido.group(3).strip()
-                        telefone_extraido = match_invertido.group(4).strip()
-
-                    elif match_sigeduc:
-                        matricula_extraida = match_sigeduc.group(1).strip()
-                        nome_bruto = match_sigeduc.group(2)
-                        nome_extraido = nome_bruto.replace('MATRICULADO', '').replace('|', '').strip()
-                        serie_extraida = ""
-                        telefone_extraido = ""
+                # =============================================================
+                # MOTOR 1: LEITURA INTELIGENTE DE TABELAS (.extract_tables)
+                # Resolve perfeitamente o PDF "Nome Matrícula Série Telefone"
+                # =============================================================
+                tabelas = pagina.extract_tables()
+                for tabela in tabelas:
+                    for linha in tabela:
+                        # Ignora o cabeçalho da tabela ou linhas vazias
+                        if not linha or any('Matrícula' in str(c) or 'Nome' in str(c) for c in linha if c):
+                            continue
                         
-                    else:
-                        # Não encontrou aluno nesta linha, pula para a próxima
+                        # Limpa células nulas
+                        colunas = [str(c).strip() if c else "" for c in linha]
+                        
+                        # CASO A: Tabela com 3 colunas -> ['Ana Silva', '48271935 2º Ano', '(21) 98765-4321']
+                        if len(colunas) == 3:
+                            nome_extraido = colunas[0]
+                            mat_serie = colunas[1]
+                            telefone_extraido = colunas[2]
+                            
+                            # Separa os números da matrícula do texto da série ("48271935 2º Ano")
+                            match_ms = re.match(r'(\d+)\s*(.*)', mat_serie)
+                            if match_ms:
+                                matricula_extraida = match_ms.group(1).strip()
+                                serie_extraida = match_ms.group(2).strip()
+                            else:
+                                matricula_extraida = ""
+                                serie_extraida = mat_serie
+                                
+                            if nome_extraido:
+                                novo_estudante = Estudante(
+                                    escola_id=session['escola_id'],
+                                    nome=nome_extraido,
+                                    matricula=matricula_extraida,
+                                    serie=serie_extraida,
+                                    telefone=telefone_extraido
+                                )
+                                db.session.add(novo_estudante)
+                                alunos_adicionados += 1
+
+                        # CASO B: Tabela com 4 colunas -> ['Ana Silva', '48271935', '2º Ano', '(21) 98765-4321']
+                        elif len(colunas) == 4:
+                            if colunas[0].isdigit():
+                                # Ordem: Matrícula | Nome | Série | Telefone
+                                matricula_extraida, nome_extraido, serie_extraida, telefone_extraido = colunas
+                            else:
+                                # Ordem: Nome | Matrícula | Série | Telefone
+                                nome_extraido, matricula_extraida, serie_extraida, telefone_extraido = colunas
+                                
+                            if nome_extraido:
+                                novo_estudante = Estudante(
+                                    escola_id=session['escola_id'],
+                                    nome=nome_extraido,
+                                    matricula=matricula_extraida,
+                                    serie=serie_extraida,
+                                    telefone=telefone_extraido
+                                )
+                                db.session.add(novo_estudante)
+                                alunos_adicionados += 1
+
+                # =============================================================
+                # MOTOR 2: LEITURA POR REGEX DE TEXTO (Plano B para o SIGEduc)
+                # Só executa se o arquivo não tiver tabelas desenhadas
+                # =============================================================
+                if alunos_adicionados == 0:
+                    # layout=True força o Python a manter a ordem visual da esquerda para a direita
+                    texto = pagina.extract_text(layout=True)
+                    if not texto:
                         continue
+                    
+                    for linha in texto.split('\n'):
+                        padrao_completo = r'(\d+)\s*[-–—]\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
+                        padrao_sigeduc = r'(\d{8,25})[\s\|]+([A-Za-zÀ-ÖØ-öø-ÿ\s]+)'
+                        padrao_invertido = r'([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s{2,}(\d{6,20})\s+(.+?)\s{2,}([0-9\s\-\(\)]{8,})'
                         
-                    # Cria o aluno no formato do seu banco
-                    novo_estudante = Estudante(
-                        escola_id=session['escola_id'],
-                        nome=nome_extraido,
-                        matricula=matricula_extraida,
-                        serie=serie_extraida,
-                        telefone=telefone_extraido
-                    )
-                    db.session.add(novo_estudante)
-                    alunos_adicionados += 1
+                        match_completo = re.search(padrao_completo, linha)
+                        match_sigeduc = re.search(padrao_sigeduc, linha)
+                        match_invertido = re.search(padrao_invertido, linha)
+                        
+                        if match_completo:
+                            matricula_extraida = match_completo.group(1).strip()
+                            nome_extraido = match_completo.group(2).strip()
+                            serie_extraida = match_completo.group(3).strip()
+                            telefone_extraido = match_completo.group(4).strip()
+                        elif match_invertido:
+                            nome_extraido = match_invertido.group(1).strip()
+                            matricula_extraida = match_invertido.group(2).strip()
+                            serie_extraida = match_invertido.group(3).strip()
+                            telefone_extraido = match_invertido.group(4).strip()
+                        elif match_sigeduc:
+                            matricula_extraida = match_sigeduc.group(1).strip()
+                            nome_bruto = match_sigeduc.group(2)
+                            nome_extraido = nome_bruto.replace('MATRICULADO', '').replace('|', '').strip()
+                            serie_extraida = ""
+                            telefone_extraido = ""
+                        else:
+                            continue
+                            
+                        novo_estudante = Estudante(
+                            escola_id=session['escola_id'],
+                            nome=nome_extraido,
+                            matricula=matricula_extraida,
+                            serie=serie_extraida,
+                            telefone=telefone_extraido
+                        )
+                        db.session.add(novo_estudante)
+                        alunos_adicionados += 1
 
         if alunos_adicionados > 0:
             db.session.commit()
             flash(f'Sucesso! {alunos_adicionados} alunos foram importados do PDF.', 'success')
         else:
-            flash('Nenhum aluno encontrado. Verifique se o PDF está no formato "Matrícula - Nome - Série - Telefone".', 'warning')
+            flash('Nenhum aluno encontrado. Verifique se o PDF está em um formato de tabela ou lista reconhecido.', 'warning')
 
     except Exception as e:
         db.session.rollback()
