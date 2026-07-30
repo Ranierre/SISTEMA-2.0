@@ -688,47 +688,53 @@ def importar_pdf_estudantes():
                     # Este padrão procura: Matrícula (números) - Nome - Série - Telefone
                     # Exemplo esperado no PDF: 202601 - Saimon Brito - 3 Ano - 73988818602
                     # ---------------------------------------------------------
-                    # 1. Tenta o formato completo (Matrícula - Nome - Série - Telefone)
-                    padrao_completo = r'(\d+)\s*[-–—]\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
+                    # 1. Formato com traços (Matrícula - Nome - Série - Telefone)
+                padrao_completo = r'(\d+)\s*[-–—]\s*([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*([0-9\s\-\(\)]+)'
+                
+                # 2. Formato SIGEduc (Matrícula | Nome | Situação)
+                padrao_sigeduc = r'(\d{8,25})[\s\|]+([A-Za-zÀ-ÖØ-öø-ÿ\s]+)'
+
+                # 3. NOVO: Formato Invertido (Nome | Matrícula Série | Telefone)
+                padrao_invertido = r'([A-Za-zÀ-ÖØ-öø-ÿ\s]+?)\s*\|\s*(\d+)\s+(.+?Ano)[\s\|]*([0-9\s\-\(\)]+)'
+                
+                match_completo = re.search(padrao_completo, linha)
+                match_sigeduc = re.search(padrao_sigeduc, linha)
+                match_invertido = re.search(padrao_invertido, linha)
+                
+                if match_completo:
+                    matricula_extraida = match_completo.group(1).strip()
+                    nome_extraido = match_completo.group(2).strip()
+                    serie_extraida = match_completo.group(3).strip()
+                    telefone_extraido = match_completo.group(4).strip()
+                
+                elif match_invertido:
+                    # Aqui a extração é adaptada porque o PDF está invertido!
+                    nome_extraido = match_invertido.group(1).strip()
+                    matricula_extraida = match_invertido.group(2).strip()
+                    serie_extraida = match_invertido.group(3).strip()
+                    telefone_extraido = match_invertido.group(4).strip()
+
+                elif match_sigeduc:
+                    matricula_extraida = match_sigeduc.group(1).strip()
+                    nome_bruto = match_sigeduc.group(2)
+                    nome_extraido = nome_bruto.replace('MATRICULADO', '').replace('|', '').strip()
+                    serie_extraida = ""
+                    telefone_extraido = ""
                     
-                    # 2. Tenta o formato do SIGEduc (Matrícula | Nome | Situação)
-                    padrao_sigeduc = r'(\d{8,25})[\s\|]+([A-Za-zÀ-ÖØ-öø-ÿ\s]+)'
+                else:
+                    # Não encontrou aluno nesta linha, pula para a próxima
+                    continue
                     
-                    match_completo = re.search(padrao_completo, linha)
-                    match_sigeduc = re.search(padrao_sigeduc, linha)
-                    
-                    if match_completo:
-                        # Achou todos os dados!
-                        matricula_extraida = match_completo.group(1).strip()
-                        nome_extraido = match_completo.group(2).strip()
-                        serie_extraida = match_completo.group(3).strip()
-                        telefone_extraido = match_completo.group(4).strip()
-                        
-                    elif match_sigeduc:
-                        # Achou o formato SIGEduc!
-                        matricula_extraida = match_sigeduc.group(1).strip()
-                        
-                        # Pega todo o texto da frente e arranca a palavra MATRICULADO e eventuais barras
-                        nome_bruto = match_sigeduc.group(2)
-                        nome_extraido = nome_bruto.replace('MATRICULADO', '').replace('|', '').strip()
-                        
-                        serie_extraida = ""
-                        telefone_extraido = ""
-                        
-                    else:
-                        # Não encontrou aluno nesta linha, pula para a próxima
-                        continue
-                        
-                    # Cria o aluno no formato do seu banco
-                    novo_estudante = Estudante(
-                        escola_id=session['escola_id'],
-                        nome=nome_extraido,
-                        matricula=matricula_extraida,
-                        serie=serie_extraida,
-                        telefone=telefone_extraido
-                    )
-                    db.session.add(novo_estudante)
-                    alunos_adicionados += 1
+                # Cria o aluno no formato do seu banco
+                novo_estudante = Estudante(
+                    escola_id=session['escola_id'],
+                    nome=nome_extraido,
+                    matricula=matricula_extraida,
+                    serie=serie_extraida,
+                    telefone=telefone_extraido
+                )
+                db.session.add(novo_estudante)
+                alunos_adicionados += 1
 
         if alunos_adicionados > 0:
             db.session.commit()
