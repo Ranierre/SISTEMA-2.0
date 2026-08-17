@@ -381,6 +381,37 @@ def novo_emprestimo_equipamento():
     db.session.commit()
     return redirect(url_for('listar_equipamentos', tipo=equip.tipo))
 
+# -------------------------------------------------------------
+# EXPORTAÇÃO DE ESTUDANTES EM FORMATO JSON
+# -------------------------------------------------------------
+@app.route('/estudantes/exportar_json')
+def exportar_estudantes_json():
+    if 'usuario_id' not in session:
+        return redirect(url_for('index'))
+        
+    estudantes = Estudante.query.filter_by(escola_id=session['escola_id']).all()
+    
+    # Converte os estudantes do banco em uma lista de dicionários Python
+    dados = [
+        {
+            "id": est.id,
+            "matricula": est.matricula or "",
+            "nome": est.nome,
+            "serie": est.serie or "",
+            "telefone": est.telefone or ""
+        }
+        for est in estudantes
+    ]
+    
+    # Gera a resposta formatada para download de arquivo .json
+    json_utf8 = json.dumps(dados, ensure_ascii=False, indent=4).encode('utf-8')
+    
+    return Response(
+        json_utf8,
+        mimetype='application/json',
+        headers={'Content-Disposition': 'attachment;filename=estudantes.json'}
+    )
+
 # ------------------------------------
 # DIRETOR: CRIAR NOVO USUÁRIO OPERADOR
 # ------------------------------------

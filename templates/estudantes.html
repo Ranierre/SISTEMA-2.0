@@ -35,7 +35,14 @@
         <!-- O atributo enctype é OBRIGATÓRIO para enviar arquivos -->
         <form action="/estudantes/importar_pdf" method="POST" enctype="multipart/form-data" class="d-flex align-items-center">
             <input type="file" name="arquivo_pdf" accept=".pdf" class="form-control form-control-sm me-2" required>
-            <button type="submit" class="btn btn-sm btn-dark">Importar</button>
+            
+            <!-- Botão de Importar -->
+            <button type="submit" class="btn btn-sm btn-dark me-2">Importar</button>
+            
+            <!-- Botão de Exportar (Colado ao lado do Importar!) -->
+            <a href="/estudantes/exportar_json" class="btn btn-sm btn-outline-success shadow-sm">
+                📥 Exportar (JSON)
+            </a>
         </form>
     </div>
 </div>
