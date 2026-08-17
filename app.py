@@ -188,6 +188,43 @@ def portal_diretor():
 def index():
     return render_template('index.html')
 
+# -------------------------------------------------------------
+# BACKUP DA ESCOLA (PAINEL SUPER ADMIN) - EXPORTAÇÃO JSON
+# -------------------------------------------------------------
+@app.route('/superadmin/escola/backup/<int:escola_id>')
+def superadmin_backup_escola(escola_id):
+    # Dica de segurança: Aqui você pode colocar a sua verificação 
+    # para garantir que só o Super Admin acesse essa rota.
+    # Exemplo: se 'admin_id' not in session: return redirect(...)
+
+    # Busca todos os estudantes vinculados ao ID dessa escola
+    estudantes = Estudante.query.filter_by(escola_id=escola_id).all()
+    
+    # Monta a estrutura do backup em JSON
+    dados_backup = {
+        "escola_id": escola_id,
+        "total_alunos": len(estudantes),
+        "alunos": [
+            {
+                "id": est.id,
+                "matricula": est.matricula or "",
+                "nome": est.nome,
+                "serie": est.serie or "",
+                "telefone": est.telefone or ""
+            }
+            for est in estudantes
+        ]
+    }
+    
+    # Converte os dados para o formato JSON com acentuação correta
+    json_utf8 = json.dumps(dados_backup, ensure_ascii=False, indent=4).encode('utf-8')
+    
+    return Response(
+        json_utf8,
+        mimetype='application/json',
+        headers={'Content-Disposition': f'attachment;filename=backup_escola_{escola_id}.json'}
+    )
+
 
 # ------------------------------------
 # 2. LISTAR E AGRUPAR (Via PostgreSQL)
