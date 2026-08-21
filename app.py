@@ -7,7 +7,10 @@ from datetime import datetime
 import io
 import re
 import pdfplumber
-import webview
+try:
+    import webview
+except ImportError:
+    webview = None
 import threading
 
 
@@ -18,19 +21,23 @@ def iniciar_servidor():
     app.run(port=5000)
 
 if __name__ == '__main__':
-    # 1. Inicia o Flask em uma thread separada
+    # 1. Inicia o Flask em uma thread separada para uso local no seu PC
     t = threading.Thread(target=iniciar_servidor)
     t.daemon = True
     t.start()
-
-    # 2. Abre a janela do aplicativo apontando para o Flask local
-    webview.create_window(
-        'SISTEMA DE GERENCIAMENTO DE BIBLIOTECA', 
-        'http://127.0.0.1:5000',
-        width=1280,
-        height=800
-    )
-    webview.start()
+    
+    # 2. Abre a janela do aplicativo apenas se o webview estiver disponível (no seu PC)
+    if webview:
+        webview.create_window(
+            'SISTEMA DE GERENCIAMENTO DE BIBLIOTECA',
+            'http://127.0.0.1:5000',
+            width=1280,
+            height=800
+        )
+        webview.start()
+    else:
+        # Se estiver no Render, ele apenas mantém o servidor rodando em background
+        t.join()
 
 DATABASE_URL = os.environ.get('DATABASE_URL', 'sqlite:///biblioteca.db')
 
