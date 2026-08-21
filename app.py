@@ -7,9 +7,30 @@ from datetime import datetime
 import io
 import re
 import pdfplumber
+import webview
+import threading
 
 
 app = Flask(__name__)
+
+def iniciar_servidor():
+    # Roda o Flask em background em uma porta local
+    app.run(port=5000)
+
+if __name__ == '__main__':
+    # 1. Inicia o Flask em uma thread separada
+    t = threading.Thread(target=iniciar_servidor)
+    t.daemon = True
+    t.start()
+
+    # 2. Abre a janela do aplicativo apontando para o Flask local
+    webview.create_window(
+        'SISTEMA DE GERENCIAMENTO DE BIBLIOTECA', 
+        'http://127.0.0.1:5000',
+        width=1280,
+        height=800
+    )
+    webview.start()
 
 DATABASE_URL = os.environ.get('DATABASE_URL', 'sqlite:///biblioteca.db')
 
@@ -381,7 +402,8 @@ def estudantes():
         return redirect(url_for('estudantes'))
 
     # Se for apenas para exibir a página (GET), carrega a lista da escola
-    lista_estudantes = Estudante.query.filter_by(escola_id=session['escola_id']).all()
+    id_escola = session.get('escola_id', 1)
+    lista_estudantes = Estudante.query.filter_by(escola_id=id_escola).all()
     return render_template('estudantes.html', estudantes=lista_estudantes)
 
 @app.route('/equipamentos/<tipo>')
