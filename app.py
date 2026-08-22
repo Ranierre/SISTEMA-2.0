@@ -312,33 +312,37 @@ def deletar_livro(id):
 # ------------------------------------
 @app.route('/livros/adicionar', methods=['POST'])
 def adicionar_livro():
-    if 'usuario_id' not in session: 
-        return redirect(url_for('index'))
-
+    if 'usuario_id' not in session: return redirect(url_for('index'))
+    
     titulo = request.form.get('titulo')
     autor = request.form.get('autor')
     ano = request.form.get('ano')
     isbn = request.form.get('isbn')
     classificacao = request.form.get('classificacao', 'Geral')
-
+    
+    # NOVIDADE: Pega a quantidade. Se o campo vier vazio ou não existir, cadastra 1.
+    quantidade = int(request.form.get('quantidade', 1))
+    
     if not titulo or not autor:
         flash('Título e Autor são obrigatórios!', 'danger')
         return redirect(url_for('listar_livros'))
-
-    # Salva direto no Banco de Dados em Nuvem
-    novo_livro = Livro(
-        escola_id=session['escola_id'],
-        titulo=titulo,
-        autor=autor,
-        ano=ano,
-        isbn=isbn,
-        classificacao=classificacao,
-        id_usuario_cadastro=session['usuario_id']
-    )
-    db.session.add(novo_livro)
-    db.session.commit()
-
-    flash('Livro adicionado com sucesso ao acervo!', 'success')
+        
+    # O "Loop Mágico": Repete o cadastro pela quantidade de vezes informada
+    for _ in range(quantidade):
+        novo_livro = Livro(
+            escola_id=session['escola_id'],
+            titulo=titulo, 
+            autor=autor, 
+            ano=ano, 
+            isbn=isbn,
+            classificacao=classificacao, 
+            id_usuario_cadastro=session['usuario_id']
+        )
+        db.session.add(novo_livro)
+        
+    db.session.commit() # Salva todos os exemplares de uma única vez na nuvem
+    
+    flash(f'{quantidade} unidade(s) do livro "{titulo}" adicionada(s) com sucesso!', 'success')
     return redirect(url_for('listar_livros'))
 
 
